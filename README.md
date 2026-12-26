@@ -11,7 +11,8 @@ FPS tático em desenvolvimento, com foco em Android e PC. O projeto está em fas
 ## O que foi adicionado nesta etapa
 - Arena industrial procedural com perímetro, corredores, contêineres, coberturas, tambores, sinalização e iluminação.
 - Ambiente 3D com céu procedural, neblina leve, iluminação direcional e correção de cor.
-- Rifle de primeira pessoa construído em malhas 3D, com recuo visual, clarão de disparo por luz e munição.
+- Rifle de primeira pessoa construído em malhas 3D, com recuo visual, clarão de disparo por luz e efeito visual de boca de fogo.
+- Feedback de disparo aprimorado com recuo rápido da arma e clarão emissivo de curta duração, pensado para manter poucos efeitos no Android.
 - Recarga pela tecla R.
 - HUD tático com mira, vida, pontuação e munição.
 - Botões de toque para disparar, recarregar e pular no Android.
