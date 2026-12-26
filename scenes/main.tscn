@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/target.gd" id="2_target"]
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="3_enemy"]
 [ext_resource type="Script" path="res://scripts/arena_builder.gd" id="4_arena"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_floor"]
 size = Vector3(40, 1, 40)
@@ -92,6 +93,7 @@ position = Vector3(0, 1, -13)
 script = ExtResource("3_enemy")
 
 [node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
 
 [node name="Info" type="Label" parent="HUD"]
 offset_left = 18.0
