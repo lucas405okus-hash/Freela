@@ -12,6 +12,7 @@ var score: int = 0
 var health: int
 var touch_move: Vector2 = Vector2.ZERO
 var move_touch_index: int = -1
+var move_touch_start: Vector2 = Vector2.ZERO
 var look_touch_index: int = -1
 var look_touch_start: Vector2 = Vector2.ZERO
 var look_touch_moved: bool = false
@@ -54,6 +55,7 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		if event.position.x < screen_size.x * 0.45 and move_touch_index == -1:
 			move_touch_index = event.index
+			move_touch_start = event.position
 			touch_move = Vector2.ZERO
 		elif event.position.y > screen_size.y * 0.78:
 			touch_jump_requested = true
@@ -72,9 +74,7 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 
 func _handle_screen_drag(event: InputEventScreenDrag) -> void:
 	if event.index == move_touch_index:
-		var screen_size := get_viewport().get_visible_rect().size
-		var origin := Vector2(screen_size.x * 0.22, screen_size.y * 0.72)
-		touch_move = ((event.position - origin) / 85.0).limit_length(1.0)
+		touch_move = ((event.position - move_touch_start) / 85.0).limit_length(1.0)
 	elif event.index == look_touch_index:
 		if event.relative.length() > 2.0:
 			look_touch_moved = true
