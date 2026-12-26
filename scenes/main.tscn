@@ -17,10 +17,6 @@ height = 1.8
 [node name="Main" type="Node3D"]
 script = ExtResource("4_arena")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, -25, 0)
-shadow_enabled = true
-
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 1, 7)
 script = ExtResource("1_player")
