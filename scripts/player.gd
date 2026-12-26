@@ -3,17 +3,20 @@ extends CharacterBody3D
 @export var move_speed: float = 6.0
 @export var mouse_sensitivity: float = 0.002
 @export var jump_velocity: float = 4.5
+@export var max_health: int = 100
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var pitch: float = 0.0
 var score: int = 0
+var health: int
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 
 func _ready() -> void:
+	health = max_health
+	add_to_group("players")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	# Give the player a correctly sized capsule collider.
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.38
 	capsule.height = 1.7
@@ -66,6 +69,12 @@ func shoot() -> void:
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(1)
+		hit.collider.take_damage(25)
 		score += 1
 		get_tree().call_group("hud", "set_score", score)
+
+func take_damage(amount: int) -> void:
+	health = maxi(health - amount, 0)
+	print("Vida do jogador: ", health)
+	if health == 0:
+		print("Você foi eliminado! Reinicie a partida para jogar novamente.")
