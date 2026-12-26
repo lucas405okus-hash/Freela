@@ -202,14 +202,15 @@ func _add_button(parent: VBoxContainer, value: String, action: Callable, highlig
 	parent.add_child(button)
 
 func _build_character_preview() -> void:
-	var viewport := stage.get_parent() as SubViewport
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.025, 0.045, 0.052)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.45, 0.52, 0.5)
 	environment.ambient_light_energy = 0.7
-	viewport.world_3d.environment = environment
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	stage.add_child(world_environment)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 1.45, 4.4)
 	camera.current = true
