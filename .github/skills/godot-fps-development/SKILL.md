@@ -29,4 +29,4 @@ description: Develop and extend this Godot 4 first-person shooter project. Use f
 - For Android export, configure the Android SDK, JDK and export templates; a GitHub workflow must not store signing keys in source control.
 
 ## Current milestone
-The prototype has a first-person player, training targets, and three procedural soldier enemies. The next milestone is touch UI for Android and a testable Android export pipeline.
+The prototype now has a procedural industrial arena, a primitive first-person rifle with basic recoil and ammunition, and a tactical HUD with Android fire/reload/jump buttons. The project still needs a real Godot 4 run on Android, imported CC0 weapon/operator/environment models, animation, audio, hit feedback, and improved enemy navigation. Do not describe it as realistic or production-ready yet.
