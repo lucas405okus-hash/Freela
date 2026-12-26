@@ -1,19 +1,36 @@
 # FPS Arena — Godot 4
 
-Projeto inicial de FPS em 3D, criado para evoluir para um jogo de tiro estilo arena.
+Projeto FPS 3D em evolução, inspirado em jogos táticos de arena.
 
 ## Como abrir
 1. Instale o Godot 4.
-2. Abra o Godot e escolha **Importar**.
-3. Selecione este repositório/pasta e abra `project.godot`.
+2. Baixe ou clone este repositório.
+3. No Godot, escolha **Importar** e selecione a pasta que contém `project.godot`.
 4. Pressione **F6** ou **F5** para executar.
 
-## Controles atuais
-- **WASD** ou setas: movimentar
-- **Mouse**: olhar
-- **Clique esquerdo**: atirar
-- **Espaço**: pular
-- **Esc**: liberar o mouse; clique para capturá-lo novamente
+## O que já está implementado
+- Arena 3D básica.
+- Jogador em primeira pessoa com câmera.
+- Movimentação e pulo.
+- Disparo por raycast.
+- Alvos de treino destrutíveis.
+- Três soldados inimigos construídos com malhas 3D nativas.
+- IA inicial: os soldados detectam, perseguem e atacam o jogador.
+- Vida do jogador e dos inimigos.
 
-## Estado
-Base inicial: arena 3D, jogador em primeira pessoa, movimentação, mira e alvos destrutíveis. Próxima etapa: controles de toque para Android, inimigos com IA, armas, sons, fases e exportação APK.
+## Controles atuais
+- **WASD** ou setas: movimentar.
+- **Mouse**: olhar.
+- **Clique esquerdo**: atirar.
+- **Espaço**: pular.
+- **Esc**: liberar o mouse.
+
+## Próximas etapas
+- Controles de toque e interface adaptada para Android.
+- Modelos 3D e animações mais detalhados.
+- Armas, recarga, sons e efeitos.
+- Obstáculos, cobertura e mapas.
+- Rodadas, equipes e multiplayer.
+
+## Desenvolvimento assistido por IA
+A skill local em `.github/skills/godot-fps-development/SKILL.md` descreve padrões e prioridades para agentes que trabalhem neste projeto.
