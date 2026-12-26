@@ -26,14 +26,14 @@ func _ready() -> void:
 	var collider := CollisionShape3D.new()
 	collider.shape = capsule
 	add_child(collider)
-	_build_soldier()
+	_build_civilian()
 
-func _build_soldier() -> void:
+func _build_civilian() -> void:
 	if operator_model_scene != null:
 		var instance := operator_model_scene.instantiate()
 		if instance is Node3D:
 			operator_visual = instance as Node3D
-			operator_visual.name = "OperatorModel"
+			operator_visual.name = "CivilianCharacter"
 			operator_visual.scale = Vector3.ONE * operator_model_scale
 			operator_visual.position.y = -0.9
 			add_child(operator_visual)
@@ -42,26 +42,27 @@ func _build_soldier() -> void:
 			return
 		instance.queue_free()
 
-	# Fallback retained so the project remains playable until a licensed
-	# rigged operator GLB is imported and assigned in the Inspector.
-	var uniform := _material(Color(0.16, 0.25, 0.19))
+	# Temporary civilian placeholder: casual clothes, no helmet or weapon.
+	var shirt := _material(Color(0.18, 0.34, 0.48))
+	var trousers := _material(Color(0.12, 0.15, 0.19))
 	var skin := _material(Color(0.72, 0.53, 0.39))
-	var dark := _material(Color(0.07, 0.08, 0.07))
-	var body := CapsuleMesh.new()
-	body.radius = 0.38
-	body.height = 1.15
-	_add_mesh(body, Vector3(0, -0.3, 0), uniform)
+	var shoes := _material(Color(0.055, 0.06, 0.065))
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.34
+	torso.height = 0.82
+	_add_mesh(torso, Vector3(0, -0.22, 0), shirt)
 	var head := SphereMesh.new()
-	head.radius = 0.22
-	head.height = 0.44
-	_add_mesh(head, Vector3(0, 0.82, 0), skin)
-	var helmet := SphereMesh.new()
-	helmet.radius = 0.25
-	helmet.height = 0.2
-	_add_mesh(helmet, Vector3(0, 1.0, 0), dark)
-	var rifle := BoxMesh.new()
-	rifle.size = Vector3(0.12, 0.12, 0.85)
-	_add_mesh(rifle, Vector3(0.34, 0.12, -0.35), dark)
+	head.radius = 0.21
+	head.height = 0.42
+	_add_mesh(head, Vector3(0, 0.55, 0), skin)
+	for side in [-1.0, 1.0]:
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.13
+		leg.height = 0.72
+		_add_mesh(leg, Vector3(side * 0.14, -0.91, 0), trousers)
+		var shoe := BoxMesh.new()
+		shoe.size = Vector3(0.2, 0.12, 0.32)
+		_add_mesh(shoe, Vector3(side * 0.14, -1.28, -0.045), shoes)
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
