@@ -16,9 +16,9 @@ func _process(_delta: float) -> void:
 		if player.get("health") != null:
 			var hp: int = int(player.get("health"))
 			health_bar.value = hp
-			health_text.text = "VITALIDADE  %03d" % hp
+			health_text.text = "VIDA  %03d" % hp
 		ammo_text.text = "%02d  /  %03d" % [int(player.get("ammo")), int(player.get("reserve_ammo"))]
-		score_text.text = "ALVOS  %03d" % int(player.get("score"))
+		score_text.text = "PONTOS  %03d" % int(player.get("score"))
 
 func _find_player() -> void:
 	var players := get_tree().get_nodes_in_group("players")
@@ -47,12 +47,12 @@ func _build_hud() -> void:
 	info.add_theme_constant_override("separation", 3)
 	top.add_child(info)
 	var title := Label.new()
-	title.text = "FRONTLINE  //  COMBAT ZONE"
+	title.text = "ARENA  //  PARTIDA"
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.4, 0.85, 0.68))
 	info.add_child(title)
 	health_text = Label.new()
-	health_text.text = "VITALIDADE  100"
+	health_text.text = "VIDA  100"
 	health_text.add_theme_font_size_override("font_size", 12)
 	info.add_child(health_text)
 	health_bar = ProgressBar.new()
@@ -69,7 +69,7 @@ func _build_hud() -> void:
 	score_panel.anchor_bottom = 0.11
 	root.add_child(score_panel)
 	score_text = Label.new()
-	score_text.text = "ALVOS  000"
+	score_text.text = "PONTOS  000"
 	score_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_text.add_theme_color_override("font_color", Color(0.55, 0.88, 0.75))
 	score_text.add_theme_font_size_override("font_size", 15)
@@ -146,4 +146,4 @@ func _jump() -> void:
 
 func set_score(value: int) -> void:
 	if is_instance_valid(score_text):
-		score_text.text = "ALVOS  %03d" % value
+		score_text.text = "PONTOS  %03d" % value
