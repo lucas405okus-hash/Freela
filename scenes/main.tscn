@@ -96,4 +96,4 @@ offset_left = 18.0
 offset_top = 18.0
 offset_right = 900.0
 offset_bottom = 60.0
-text = "FPS ARENA | WASD: mover | Mouse: mirar | Clique: atirar | ESC: soltar mouse"
+text = "FPS ARENA | Android: esquerda move, direita olha/toque atira, canto inferior direito pula | PC: WASD + mouse"
