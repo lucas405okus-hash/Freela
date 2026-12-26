@@ -17,6 +17,11 @@ var look_touch_index: int = -1
 var look_touch_start: Vector2 = Vector2.ZERO
 var look_touch_moved: bool = false
 var touch_jump_requested: bool = false
+var ammo: int = 30
+var reserve_ammo: int = 120
+var fire_cooldown: float = 0.0
+var muzzle_light: OmniLight3D
+var weapon_root: Node3D
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -29,6 +34,7 @@ func _ready() -> void:
 	capsule.radius = 0.38
 	capsule.height = 1.7
 	$CollisionShape3D.shape = capsule
+	_build_first_person_weapon()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -47,6 +53,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			else:
 				shoot()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
+		reload_weapon()
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -83,6 +91,9 @@ func _handle_screen_drag(event: InputEventScreenDrag) -> void:
 		head.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
+	if is_instance_valid(muzzle_light):
+		muzzle_light.light_energy = move_toward(muzzle_light.light_energy, 0.0, delta * 18.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_key_pressed(KEY_SPACE) or touch_jump_requested:
@@ -111,6 +122,16 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func shoot() -> void:
+	if fire_cooldown > 0.0 or ammo <= 0:
+		return
+	fire_cooldown = 0.105
+	ammo -= 1
+	if is_instance_valid(weapon_root):
+		weapon_root.position.z = 0.18
+		var tween := create_tween()
+		tween.tween_property(weapon_root, "position:z", 0.0, 0.09)
+	if is_instance_valid(muzzle_light):
+		muzzle_light.light_energy = 3.5
 	var query := PhysicsRayQueryParameters3D.create(
 		camera.global_position,
 		camera.global_position - camera.global_transform.basis.z * 100.0
@@ -121,6 +142,55 @@ func shoot() -> void:
 		hit.collider.take_damage(25)
 		score += 1
 		get_tree().call_group("hud", "set_score", score)
+
+
+func reload_weapon() -> void:
+	if ammo >= 30 or reserve_ammo <= 0:
+		return
+	var needed := 30 - ammo
+	var loaded := mini(needed, reserve_ammo)
+	ammo += loaded
+	reserve_ammo -= loaded
+	print("Munição: ", ammo, " / ", reserve_ammo)
+
+func _build_first_person_weapon() -> void:
+	weapon_root = Node3D.new()
+	weapon_root.name = "FirstPersonRifle"
+	weapon_root.position = Vector3(0.28, -0.25, -0.48)
+	camera.add_child(weapon_root)
+	var body_mat := _weapon_material(Color(0.055, 0.07, 0.075), 0.42, 0.65)
+	var grip_mat := _weapon_material(Color(0.10, 0.12, 0.11), 0.88)
+	var metal_mat := _weapon_material(Color(0.23, 0.27, 0.27), 0.3, 0.8)
+	_weapon_box("Receiver", Vector3(0.16, 0.16, 0.52), Vector3(0, 0, 0), body_mat)
+	_weapon_box("Handguard", Vector3(0.13, 0.13, 0.38), Vector3(0, 0.015, -0.39), grip_mat)
+	_weapon_box("Barrel", Vector3(0.055, 0.055, 0.48), Vector3(0, 0.025, -0.79), metal_mat)
+	_weapon_box("Stock", Vector3(0.12, 0.13, 0.3), Vector3(0, 0.015, 0.38), grip_mat)
+	_weapon_box("Magazine", Vector3(0.105, 0.25, 0.15), Vector3(0, -0.18, -0.08), body_mat)
+	_weapon_box("Sight", Vector3(0.07, 0.065, 0.1), Vector3(0, 0.105, -0.2), metal_mat)
+	_weapon_box("FrontSight", Vector3(0.035, 0.08, 0.04), Vector3(0, 0.1, -0.72), metal_mat)
+	muzzle_light = OmniLight3D.new()
+	muzzle_light.position = Vector3(0, 0.025, -1.05)
+	muzzle_light.light_color = Color(1.0, 0.58, 0.19)
+	muzzle_light.omni_range = 3.5
+	muzzle_light.light_energy = 0.0
+	weapon_root.add_child(muzzle_light)
+
+func _weapon_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mat.metallic = metallic
+	return mat
+
+func _weapon_box(node_name: String, size: Vector3, pos: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	visual.mesh = mesh
+	visual.position = pos
+	visual.material_override = material
+	weapon_root.add_child(visual)
 
 func take_damage(amount: int) -> void:
 	health = maxi(health - amount, 0)
