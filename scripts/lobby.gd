@@ -6,6 +6,7 @@ var operator_label: Label
 var weapon_label: Label
 var status_label: Label
 var stage: Node3D
+var operator_model: Node3D
 
 var skin_colors: Array[Color] = [
 	Color(0.16, 0.25, 0.19),
@@ -19,6 +20,10 @@ func _ready() -> void:
 	_build_interface()
 	_build_character_preview()
 	_apply_skin(0)
+
+func _process(delta: float) -> void:
+	if is_instance_valid(operator_model):
+		operator_model.rotate_y(delta * 0.28)
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -197,11 +202,30 @@ func _add_button(parent: VBoxContainer, value: String, action: Callable, highlig
 	parent.add_child(button)
 
 func _build_character_preview() -> void:
+	var viewport := stage.get_parent() as SubViewport
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.025, 0.045, 0.052)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.45, 0.52, 0.5)
+	environment.ambient_light_energy = 0.7
+	viewport.world_3d.environment = environment
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 1.45, 4.4)
 	camera.current = true
 	stage.add_child(camera)
 	camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+	operator_model = Node3D.new()
+	stage.add_child(operator_model)
+	var platform_mesh := CylinderMesh.new()
+	platform_mesh.top_radius = 1.15
+	platform_mesh.bottom_radius = 1.15
+	platform_mesh.height = 0.12
+	var platform := MeshInstance3D.new()
+	platform.mesh = platform_mesh
+	platform.position = Vector3(0, -0.12, 0)
+	platform.material_override = _new_material(Color(0.08, 0.12, 0.13))
+	stage.add_child(platform)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-28, -25, 0)
 	light.light_energy = 1.5
@@ -257,7 +281,7 @@ func _add_mesh(node_name: String, mesh: Mesh, pos: Vector3, material: Material) 
 	instance.mesh = mesh
 	instance.position = pos
 	instance.material_override = material
-	stage.add_child(instance)
+	operator_model.add_child(instance)
 
 func _apply_skin(index: int) -> void:
 	skin_index = index
