@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/target.gd" id="2_target"]
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="3_enemy"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_floor"]
 size = Vector3(40, 1, 40)
@@ -22,6 +23,8 @@ height = 1.8
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-55, -25, 0)
 shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 
 [node name="Floor" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.5, 0)
@@ -74,11 +77,23 @@ mesh = SubResource("CapsuleMesh_target")
 [node name="Collision" type="CollisionShape3D" parent="TargetC"]
 shape = SubResource("CapsuleShape_target")
 
+[node name="EnemyA" type="CharacterBody3D" parent="."]
+position = Vector3(-7, 1, -7)
+script = ExtResource("3_enemy")
+
+[node name="EnemyB" type="CharacterBody3D" parent="."]
+position = Vector3(7, 1, -7)
+script = ExtResource("3_enemy")
+
+[node name="EnemyC" type="CharacterBody3D" parent="."]
+position = Vector3(0, 1, -13)
+script = ExtResource("3_enemy")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Info" type="Label" parent="HUD"]
 offset_left = 18.0
 offset_top = 18.0
-offset_right = 700.0
-offset_bottom = 54.0
-text = "FPS ARENA  |  WASD: mover  |  Mouse: olhar  |  Clique: atirar  |  ESC: soltar mouse"
+offset_right = 900.0
+offset_bottom = 60.0
+text = "FPS ARENA | WASD: mover | Mouse: mirar | Clique: atirar | ESC: soltar mouse"
