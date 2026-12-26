@@ -18,7 +18,7 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 - Base FPS em primeira pessoa com movimentação, pulo, mira e disparo.
 - Controles de toque para Android.
 - HUD com vida, pontuação, munição e botões.
-- Mapa rural procedural provisório com campo aberto, árvores, pedras, abrigo de fazenda e fardos de feno.
+- Mapa rural procedural em evolução: terreno 3D subdividido com relevo suave, colisão, variação de cor por vértice, grama instanciada, árvores, pedras, abrigo de fazenda e fardos de feno.
 - Inimigos de teste com visual civil provisório; o gerador Ara 3D está preparado para criar um modelo humano rigado.
 - O gerador Ara 3D usa o preset The Adventurer e animações de idle, walk, run e jump. O arquivo GLB é produzido como artifact do GitHub Actions, não é automaticamente instalado na cena.
 - Lobby, skins e loja ainda são demonstrativos.
@@ -39,7 +39,7 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 - Botões na tela: disparar, recarregar e pular.
 
 ## Limitações e próximos passos
-1. Testar o mapa e os scripts no Godot 4 no Android.
+1. Testar o terreno e os scripts no Godot 4 no Android; ajustar desempenho e colisões.
 2. Gerar e integrar modelos civis 3D com roupas casuais e animações.
 3. Criar braços/mãos em primeira pessoa e animações de arma e recarga.
 4. Adicionar áudio de passos, disparos, recarga, ambiente e interface.
