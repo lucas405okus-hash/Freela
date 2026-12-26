@@ -6,11 +6,16 @@ extends CharacterBody3D
 @export var damage: int = 10
 @export var attack_cooldown: float = 1.4
 @export var max_health: int = 100
+@export var operator_model_scene: PackedScene
+@export var operator_model_scale: float = 1.0
 
 var health: int
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var attack_timer: float = 0.0
 var player: CharacterBody3D
+var operator_visual: Node3D
+var animation_player: AnimationPlayer
+var active_animation: StringName = &""
 
 func _ready() -> void:
 	health = max_health
@@ -24,6 +29,21 @@ func _ready() -> void:
 	_build_soldier()
 
 func _build_soldier() -> void:
+	if operator_model_scene != null:
+		var instance := operator_model_scene.instantiate()
+		if instance is Node3D:
+			operator_visual = instance as Node3D
+			operator_visual.name = "OperatorModel"
+			operator_visual.scale = Vector3.ONE * operator_model_scale
+			operator_visual.position.y = -0.9
+			add_child(operator_visual)
+			animation_player = _find_animation_player(operator_visual)
+			_play_animation(&"Idle")
+			return
+		instance.queue_free()
+
+	# Fallback retained so the project remains playable until a licensed
+	# rigged operator GLB is imported and assigned in the Inspector.
 	var uniform := _material(Color(0.16, 0.25, 0.19))
 	var skin := _material(Color(0.72, 0.53, 0.39))
 	var dark := _material(Color(0.07, 0.08, 0.07))
@@ -42,6 +62,31 @@ func _build_soldier() -> void:
 	var rifle := BoxMesh.new()
 	rifle.size = Vector3(0.12, 0.12, 0.85)
 	_add_mesh(rifle, Vector3(0.34, 0.12, -0.35), dark)
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _play_animation(preferred: StringName) -> void:
+	if animation_player == null:
+		return
+	var library := animation_player.get_animation_library(&"")
+	if library == null:
+		return
+	var chosen := preferred
+	if not library.has_animation(chosen):
+		for candidate in [&"Idle", &"idle", &"Walk", &"walk", &"Run", &"run"]:
+			if library.has_animation(candidate):
+				chosen = candidate
+				break
+	if library.has_animation(chosen) and chosen != active_animation:
+		animation_player.play(chosen)
+		active_animation = chosen
 
 func _add_mesh(mesh: Mesh, local_pos: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
@@ -77,15 +122,18 @@ func _physics_process(delta: float) -> void:
 			var direction := to_player.normalized()
 			velocity.x = direction.x * move_speed
 			velocity.z = direction.z * move_speed
+			_play_animation(&"Run")
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, move_speed)
 			velocity.z = move_toward(velocity.z, 0.0, move_speed)
+			_play_animation(&"Idle")
 			if attack_timer <= 0.0:
 				_attack_player()
 				attack_timer = attack_cooldown
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed)
+		_play_animation(&"Idle")
 	move_and_slide()
 
 func _attack_player() -> void:
