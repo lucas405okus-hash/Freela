@@ -13,7 +13,7 @@ Projeto FPS 3D em evolução, inspirado em jogos táticos de arena.
 - Prévia 3D do operador em plataforma iluminada e rotação lenta.
 - Quatro skins selecionáveis.
 - Seleção de M4A1, AK-47 e pistola no menu.
-- Escolhas de skin e arma guardadas ao entrar na partida.
+- Skin e arma selecionadas ficam guardadas para integração com o gameplay.
 - Botão Jogar abre a arena de combate.
 - Loja demonstrativa; compras reais ainda não estão habilitadas.
 
