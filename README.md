@@ -25,6 +25,12 @@ Projeto FPS 3D em evolução, inspirado em jogos táticos de arena.
 - **Espaço**: pular.
 - **Esc**: liberar o mouse.
 
+## Controles no Android (toque)
+- **Lado esquerdo**: arraste o dedo para movimentar (joystick virtual).
+- **Lado direito**: arraste para olhar ao redor.
+- **Toque rápido no lado direito**: atirar.
+- **Toque na faixa inferior direita**: pular.
+
 ## Próximas etapas
 - Controles de toque e interface adaptada para Android.
 - Modelos 3D e animações mais detalhados.
