@@ -21,6 +21,8 @@ var ammo: int = 30
 var reserve_ammo: int = 120
 var fire_cooldown: float = 0.0
 var muzzle_light: OmniLight3D
+var muzzle_flash: MeshInstance3D
+var muzzle_flash_timer: float = 0.0
 var weapon_root: Node3D
 
 @onready var head: Node3D = $Head
@@ -94,6 +96,10 @@ func _physics_process(delta: float) -> void:
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 	if is_instance_valid(muzzle_light):
 		muzzle_light.light_energy = move_toward(muzzle_light.light_energy, 0.0, delta * 18.0)
+	if muzzle_flash_timer > 0.0:
+		muzzle_flash_timer -= delta
+		if muzzle_flash_timer <= 0.0 and is_instance_valid(muzzle_flash):
+			muzzle_flash.visible = false
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_key_pressed(KEY_SPACE) or touch_jump_requested:
@@ -128,10 +134,17 @@ func shoot() -> void:
 	ammo -= 1
 	if is_instance_valid(weapon_root):
 		weapon_root.position.z = -0.30
+		weapon_root.rotation.x = deg_to_rad(-3.5)
 		var tween := create_tween()
-		tween.tween_property(weapon_root, "position:z", -0.48, 0.09)
+		tween.set_parallel(true)
+		tween.tween_property(weapon_root, "position:z", -0.48, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(weapon_root, "rotation:x", 0.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(muzzle_light):
 		muzzle_light.light_energy = 3.5
+	if is_instance_valid(muzzle_flash):
+		muzzle_flash.visible = true
+		muzzle_flash.scale = Vector3.ONE * randf_range(0.75, 1.25)
+		muzzle_flash_timer = 0.055
 	var query := PhysicsRayQueryParameters3D.create(
 		camera.global_position,
 		camera.global_position - camera.global_transform.basis.z * 100.0
@@ -174,6 +187,22 @@ func _build_first_person_weapon() -> void:
 	muzzle_light.omni_range = 3.5
 	muzzle_light.light_energy = 0.0
 	weapon_root.add_child(muzzle_light)
+	muzzle_flash = MeshInstance3D.new()
+	muzzle_flash.name = "MuzzleFlash"
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.075
+	flash_mesh.height = 0.19
+	muzzle_flash.mesh = flash_mesh
+	muzzle_flash.position = Vector3(0, 0.025, -1.05)
+	var flash_material := StandardMaterial3D.new()
+	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_material.albedo_color = Color(1.0, 0.55, 0.12)
+	flash_material.emission_enabled = true
+	flash_material.emission = Color(1.0, 0.32, 0.06)
+	flash_material.emission_energy_multiplier = 3.0
+	muzzle_flash.material_override = flash_material
+	muzzle_flash.visible = false
+	weapon_root.add_child(muzzle_flash)
 
 func _weapon_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
