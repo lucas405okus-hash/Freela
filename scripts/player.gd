@@ -127,9 +127,9 @@ func shoot() -> void:
 	fire_cooldown = 0.105
 	ammo -= 1
 	if is_instance_valid(weapon_root):
-		weapon_root.position.z = 0.18
+		weapon_root.position.z = -0.30
 		var tween := create_tween()
-		tween.tween_property(weapon_root, "position:z", 0.0, 0.09)
+		tween.tween_property(weapon_root, "position:z", -0.48, 0.09)
 	if is_instance_valid(muzzle_light):
 		muzzle_light.light_energy = 3.5
 	var query := PhysicsRayQueryParameters3D.create(
