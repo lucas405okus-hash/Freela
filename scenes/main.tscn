@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/target.gd" id="2_target"]
@@ -13,9 +13,11 @@ size = Vector3(40, 1, 40)
 radius = 0.45
 height = 1.8
 
-[node name="Main" type="Node3D"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_target"]
+radius = 0.45
+height = 1.8
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="Main" type="Node3D"]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-55, -25, 0)
@@ -35,8 +37,6 @@ position = Vector3(0, 1, 7)
 script = ExtResource("1_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
-shape = SubResource("BoxShape_floor")
-# Player collision is replaced by a capsule at runtime by the player script.
 
 [node name="Head" type="Node3D" parent="Player"]
 position = Vector3(0, 0.65, 0)
@@ -51,12 +51,18 @@ script = ExtResource("2_target")
 [node name="Mesh" type="MeshInstance3D" parent="TargetA"]
 mesh = SubResource("CapsuleMesh_target")
 
+[node name="Collision" type="CollisionShape3D" parent="TargetA"]
+shape = SubResource("CapsuleShape_target")
+
 [node name="TargetB" type="StaticBody3D" parent="."]
 position = Vector3(0, 0.9, -8)
 script = ExtResource("2_target")
 
 [node name="Mesh" type="MeshInstance3D" parent="TargetB"]
 mesh = SubResource("CapsuleMesh_target")
+
+[node name="Collision" type="CollisionShape3D" parent="TargetB"]
+shape = SubResource("CapsuleShape_target")
 
 [node name="TargetC" type="StaticBody3D" parent="."]
 position = Vector3(3, 0.9, -5)
@@ -65,11 +71,14 @@ script = ExtResource("2_target")
 [node name="Mesh" type="MeshInstance3D" parent="TargetC"]
 mesh = SubResource("CapsuleMesh_target")
 
+[node name="Collision" type="CollisionShape3D" parent="TargetC"]
+shape = SubResource("CapsuleShape_target")
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Info" type="Label" parent="HUD"]
 offset_left = 18.0
 offset_top = 18.0
-offset_right = 520.0
+offset_right = 700.0
 offset_bottom = 54.0
 text = "FPS ARENA  |  WASD: mover  |  Mouse: olhar  |  Clique: atirar  |  ESC: soltar mouse"
