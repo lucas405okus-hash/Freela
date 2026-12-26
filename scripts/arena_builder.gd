@@ -85,13 +85,13 @@ func _build_ground() -> void:
 			var c := a + resolution + 1
 			var d := c + 1
 			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var terrain := ArrayMesh.new()
-	terrain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in indices:
+		surface.set_color(colors[index])
+		surface.add_vertex(vertices[index])
+	surface.generate_normals()
+	var terrain := surface.commit()
 	terrain.surface_set_material(0, _terrain_material())
 	var terrain_visual := MeshInstance3D.new()
 	terrain_visual.name = "RollingFarmlandTerrain"
