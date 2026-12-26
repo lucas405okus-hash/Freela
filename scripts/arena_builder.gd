@@ -62,10 +62,86 @@ func _mat(color: Color, roughness: float) -> StandardMaterial3D:
 	return material
 
 func _build_ground() -> void:
-	_static_box("DirtField", Vector3(54, 1, 54), Vector3(0, -0.55, 0), ground_mat)
-	# Grass patches break up the dirt and make lanes readable.
-	for p in [Vector3(-15, 0.015, -12), Vector3(15, 0.015, -12), Vector3(-15, 0.015, 12), Vector3(15, 0.015, 12), Vector3(0, 0.015, 20)]:
-		_box("GrassPatch", Vector3(12, 0.025, 8), p, grass_mat, false)
+	# A real subdivided heightfield mesh: gentle rolling farmland instead of a flat box.
+	var resolution := 80
+	var extent := 28.0
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for z in range(resolution + 1):
+		for x in range(resolution + 1):
+			var px := -extent + (float(x) / float(resolution)) * extent * 2.0
+			var pz := -extent + (float(z) / float(resolution)) * extent * 2.0
+			var h := _terrain_height(px, pz)
+			vertices.append(Vector3(px, h, pz))
+			var edge := clamp((max(abs(px), abs(pz)) - 16.0) / 12.0, 0.0, 1.0)
+			var variation := 0.5 + 0.5 * sin(px * 0.31 + pz * 0.17)
+			colors.append(Color(0.20 + edge * 0.05 + variation * 0.035, 0.30 + variation * 0.07, 0.13 + edge * 0.025, 1.0))
+	for z in range(resolution):
+		for x in range(resolution):
+			var a := z * (resolution + 1) + x
+			var b := a + 1
+			var c := a + resolution + 1
+			var d := c + 1
+			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var terrain := ArrayMesh.new()
+	terrain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	terrain.surface_set_material(0, _terrain_material())
+	var terrain_visual := MeshInstance3D.new()
+	terrain_visual.name = "RollingFarmlandTerrain"
+	terrain_visual.mesh = terrain
+	add_child(terrain_visual)
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "TerrainCollision"
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.shape = terrain.create_trimesh_shape()
+	terrain_body.add_child(terrain_collision)
+	add_child(terrain_body)
+	_build_grass_detail()
+
+func _terrain_height(x: float, z: float) -> float:
+	var edge := clamp((max(abs(x), abs(z)) - 13.0) / 15.0, 0.0, 1.0)
+	var rolling := sin(x * 0.105 + z * 0.045) * 0.48 + cos(z * 0.13 - x * 0.035) * 0.32
+	var small_detail := sin(x * 0.29) * cos(z * 0.23) * 0.12
+	return (rolling + small_detail) * (0.18 + edge * 0.82) + edge * 1.05
+
+func _terrain_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	return material
+
+func _build_grass_detail() -> void:
+	# Instanced grass clumps keep draw calls low on mobile.
+	var blade := QuadMesh.new()
+	blade.size = Vector2(0.34, 0.72)
+	var blade_mat := StandardMaterial3D.new()
+	blade_mat.albedo_color = Color(0.30, 0.43, 0.18)
+	blade_mat.roughness = 1.0
+	blade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.material = blade_mat
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = blade
+	multi.instance_count = 520
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 81427
+	for i in range(multi.instance_count):
+		var x := rng.randf_range(-25.0, 25.0)
+		var z := rng.randf_range(-25.0, 25.0)
+		var pos := Vector3(x, _terrain_height(x, z) + 0.32, z)
+		var transform := Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * rng.randf_range(0.65, 1.25)), pos)
+		multi.set_instance_transform(i, transform)
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "WildGrassInstances"
+	grass.multimesh = multi
+	add_child(grass)
 
 func _build_map_edges() -> void:
 	# Tree line and rock ridges provide a natural map boundary.
@@ -125,6 +201,7 @@ func _build_spawn_markers() -> void:
 		add_child(marker)
 
 func _tree(pos: Vector3, scale_factor: float) -> void:
+	pos.y = _terrain_height(pos.x, pos.z)
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.18 * scale_factor
 	trunk.bottom_radius = 0.28 * scale_factor
