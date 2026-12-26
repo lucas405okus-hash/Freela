@@ -251,6 +251,18 @@ func _build_character_preview() -> void:
 	_add_capsule("RightArm", 0.12, 0.68, Vector3(0.48, 1.12, -0.02), uniform_material)
 	_add_box("Rifle", Vector3(0.12, 0.13, 0.95), Vector3(0.32, 1.12, -0.52), dark)
 	_add_box("RifleStock", Vector3(0.14, 0.16, 0.25), Vector3(0.32, 1.12, -0.05), dark)
+	_add_box("Backpack", Vector3(0.48, 0.62, 0.28), Vector3(0, 1.2, 0.22), dark)
+	_add_box("ChestPocketLeft", Vector3(0.2, 0.18, 0.08), Vector3(-0.19, 1.28, -0.32), uniform_material)
+	_add_box("ChestPocketRight", Vector3(0.2, 0.18, 0.08), Vector3(0.19, 1.28, -0.32), uniform_material)
+	_add_box("Belt", Vector3(0.72, 0.12, 0.28), Vector3(0, 0.82, -0.02), dark)
+	_add_box("LeftKneePad", Vector3(0.25, 0.2, 0.12), Vector3(-0.2, 0.43, -0.13), dark)
+	_add_box("RightKneePad", Vector3(0.25, 0.2, 0.12), Vector3(0.2, 0.43, -0.13), dark)
+	_add_sphere("LeftShoulderArmor", 0.17, Vector3(-0.49, 1.38, 0), dark)
+	_add_sphere("RightShoulderArmor", 0.17, Vector3(0.49, 1.38, 0), dark)
+	_add_sphere("LeftGlove", 0.12, Vector3(-0.48, 0.78, -0.08), boots)
+	_add_sphere("RightGlove", 0.12, Vector3(0.48, 0.78, -0.08), boots)
+	_add_box("RifleMagazine", Vector3(0.12, 0.3, 0.16), Vector3(0.32, 0.91, -0.42), dark)
+	_add_box("RifleSight", Vector3(0.08, 0.1, 0.1), Vector3(0.32, 1.22, -0.48), boots)
 
 func _new_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -286,11 +298,13 @@ func _add_mesh(node_name: String, mesh: Mesh, pos: Vector3, material: Material) 
 func _apply_skin(index: int) -> void:
 	skin_index = index
 	uniform_material.albedo_color = skin_colors[index]
+	GameData.selected_skin_index = index
 	operator_label.text = skin_names[index]
 	_set_status("SKIN EQUIPADA: " + skin_names[index])
 
 func _select_weapon(name: String) -> void:
 	weapon_label.text = name
+	GameData.selected_weapon = name
 	_set_status("ARMA SELECIONADA: " + name)
 
 func _set_status(message: String) -> void:
