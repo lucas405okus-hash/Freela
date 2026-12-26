@@ -30,7 +30,7 @@ func _build_soldier() -> void:
 	var body := CapsuleMesh.new()
 	body.radius = 0.38
 	body.height = 1.15
-	_add_mesh(body, Vector3(0, 0.05, 0), uniform)
+	_add_mesh(body, Vector3(0, -0.3, 0), uniform)
 	var head := SphereMesh.new()
 	head.radius = 0.22
 	head.height = 0.44
