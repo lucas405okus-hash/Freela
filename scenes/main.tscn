@@ -1,16 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/target.gd" id="2_target"]
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="3_enemy"]
 [ext_resource type="Script" path="res://scripts/arena_builder.gd" id="4_arena"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
-
-[sub_resource type="BoxShape3D" id="BoxShape_floor"]
-size = Vector3(40, 1, 40)
-
-[sub_resource type="BoxMesh" id="BoxMesh_floor"]
-size = Vector3(40, 1, 40)
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_target"]
 radius = 0.45
