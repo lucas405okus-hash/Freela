@@ -27,17 +27,6 @@ script = ExtResource("4_arena")
 rotation_degrees = Vector3(-55, -25, 0)
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-
-[node name="Floor" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.5, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("BoxMesh_floor")
-
-[node name="Collision" type="CollisionShape3D" parent="Floor"]
-shape = SubResource("BoxShape_floor")
-
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 1, 7)
 script = ExtResource("1_player")
@@ -95,9 +84,3 @@ script = ExtResource("3_enemy")
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")
 
-[node name="Info" type="Label" parent="HUD"]
-offset_left = 18.0
-offset_top = 18.0
-offset_right = 900.0
-offset_bottom = 60.0
-text = "FPS ARENA | Android: esquerda move, direita olha/toque atira, canto inferior direito pula | PC: WASD + mouse"
