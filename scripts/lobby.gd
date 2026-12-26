@@ -194,7 +194,7 @@ func _add_button(parent: VBoxContainer, value: String, action: Callable, highlig
 	normal.content_margin_left = 10
 	normal.content_margin_right = 10
 	button.add_theme_stylebox_override("normal", normal)
-	var hover := normal.duplicate()
+	var hover: StyleBoxFlat = normal.duplicate()
 	hover.bg_color = Color(0.16, 0.29, 0.27)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_color_override("font_color", Color(0.91, 0.95, 0.92))
