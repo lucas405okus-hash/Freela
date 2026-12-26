@@ -196,7 +196,7 @@ func _build_spawn_markers() -> void:
 		ring.bottom_radius = 1.5
 		ring.height = 0.035
 		marker.mesh = ring
-		marker.position = Vector3(0, 0.025, z)
+		marker.position = Vector3(0, _terrain_height(0.0, z) + 0.025, z)
 		marker.material_override = accent_mat
 		add_child(marker)
 
@@ -230,6 +230,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 	add_child(body)
 
 func _rock(pos: Vector3, size: Vector3) -> void:
+	pos.y = _terrain_height(pos.x, pos.z)
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
@@ -249,6 +250,7 @@ func _rock(pos: Vector3, size: Vector3) -> void:
 	add_child(body)
 
 func _hay_bale(pos: Vector3) -> void:
+	pos.y = _terrain_height(pos.x, pos.z)
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.62
 	mesh.bottom_radius = 0.62
