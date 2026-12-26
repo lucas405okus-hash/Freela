@@ -49,7 +49,7 @@ jobs:
           npx --yes "ara3d@${ARA3D_VERSION}" export \
             --params assets/characters/frontline_operator.json \
             --detail "${{ inputs.detail || 'medium' }}" \
-            --animations idle,walk,run,jump \
+            --animations locomotion \
             --formats glb \
             --out build/characters
 
