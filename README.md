@@ -32,7 +32,7 @@ Projeto FPS 3D em evolução, inspirado em jogos táticos de arena.
 - **Toque na faixa inferior direita**: pular.
 
 ## Próximas etapas
-- Controles de toque e interface adaptada para Android.
+- Melhorias na interface de toque e feedback visual para Android.
 - Modelos 3D e animações mais detalhados.
 - Armas, recarga, sons e efeitos.
 - Obstáculos, cobertura e mapas.
