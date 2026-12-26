@@ -1,51 +1,61 @@
-# FPS Arena — Godot 4
+# FRONTLINE ARENA — Godot 4
 
-Projeto FPS 3D em evolução, inspirado em jogos táticos de arena.
+FPS tático em desenvolvimento, com foco em Android e PC. O projeto está em fase de protótipo jogável; não é um produto final nem multiplayer.
 
-## Como abrir
-1. Instale o Godot 4.
-2. Baixe ou clone este repositório.
-3. No Godot, escolha **Importar** e selecione a pasta que contém `project.godot`.
-4. Pressione **F6** ou **F5** para executar.
+## Abrir o projeto
+1. Baixe o ZIP deste repositório.
+2. Extraia o arquivo.
+3. No Godot 4, importe a pasta que contém `project.godot`.
+4. Execute com F5.
 
-## Lobby e personalização
-- Lobby inicial com visual tático escuro.
-- Prévia 3D do operador em plataforma iluminada e rotação lenta.
-- Quatro skins selecionáveis.
-- Seleção de M4A1, AK-47 e pistola no menu.
-- Skin e arma selecionadas ficam guardadas para integração com o gameplay.
-- Botão Jogar abre a arena de combate.
-- Loja demonstrativa; compras reais ainda não estão habilitadas.
+## O que foi adicionado nesta etapa
+- Arena industrial procedural com perímetro, corredores, contêineres, coberturas, tambores, sinalização e iluminação.
+- Ambiente 3D com céu procedural, neblina leve, iluminação direcional e correção de cor.
+- Rifle de primeira pessoa construído em malhas 3D, com recuo visual, clarão de disparo por luz e munição.
+- Recarga pela tecla R.
+- HUD tático com mira, vida, pontuação e munição.
+- Botões de toque para disparar, recarregar e pular no Android.
+- Controles de movimentação e câmera por toque mantidos.
+- Skill de desenvolvimento do projeto em `.github/skills/godot-fps-development/SKILL.md`.
 
-## O que já está implementado
-- Arena 3D básica.
-- Jogador em primeira pessoa com câmera.
-- Movimentação e pulo.
-- Disparo por raycast.
-- Alvos de treino destrutíveis.
-- Três soldados inimigos construídos com malhas 3D nativas.
-- IA inicial: os soldados detectam, perseguem e atacam o jogador.
+## Conteúdo existente
+- Lobby com quatro skins selecionáveis e seleção demonstrativa de armas.
+- Jogador em primeira pessoa, movimento, pulo e disparo por raycast.
+- Alvos destrutíveis e três inimigos com IA simples de detectar, perseguir e atacar.
 - Vida do jogador e dos inimigos.
 
-## Controles atuais
-- **WASD** ou setas: movimentar.
-- **Mouse**: olhar.
-- **Clique esquerdo**: atirar.
-- **Espaço**: pular.
-- **Esc**: liberar o mouse.
+## Controles
+### PC
+- WASD ou setas: mover.
+- Mouse: olhar.
+- Clique esquerdo: disparar.
+- R: recarregar.
+- Espaço: pular.
+- Esc: liberar o mouse.
 
-## Controles no Android (toque)
-- **Lado esquerdo**: arraste o dedo para movimentar (joystick virtual).
-- **Lado direito**: arraste para olhar ao redor.
-- **Toque rápido no lado direito**: atirar.
-- **Toque na faixa inferior direita**: pular.
+### Android
+- Arrastar no lado esquerdo: mover.
+- Arrastar no lado direito: olhar.
+- Botão DISPARAR: atirar.
+- Botão RECARREGAR: recarregar.
+- Botão PULAR: pular.
 
-## Próximas etapas
-- Melhorias na interface de toque e feedback visual para Android.
-- Modelos 3D e animações mais detalhados.
-- Armas, recarga, sons e efeitos.
-- Obstáculos, cobertura e mapas.
-- Rodadas, equipes e multiplayer.
+## Limitações conhecidas
+- Modelos de personagens e rifle ainda são provisórios e construídos com primitivas.
+- Não há animações completas de mãos, recarga ou locomoção.
+- Não há áudio final de armas, passos ou ambiente.
+- IA ainda não usa navegação e pode não contornar toda a cobertura.
+- A loja e as skins do lobby são demonstrativas.
+- Não há multiplayer, matchmaking, contas ou servidores.
+- Ainda precisa ser aberto e testado no Godot após as últimas alterações; não há build Android validada nesta etapa.
 
-## Desenvolvimento assistido por IA
-A skill local em `.github/skills/godot-fps-development/SKILL.md` descreve padrões e prioridades para agentes que trabalhem neste projeto.
+## Próximas prioridades
+1. Testar e corrigir a cena no Godot 4 Android.
+2. Substituir os modelos provisórios por assets 3D CC0 de qualidade e registrar as licenças.
+3. Implementar animações de arma, mãos, recarga, corrida e impacto.
+4. Adicionar áudio, partículas e feedback de dano.
+5. Melhorar navegação e comportamento dos inimigos.
+6. Criar modos, rodadas e multiplayer somente depois de estabilizar a base single-player.
+
+## Licenças
+O código deste repositório é independente dos assets externos. Nenhum pacote externo foi incorporado nesta etapa. Assets futuros devem ter a origem e a licença registradas antes de serem adicionados.
