@@ -31,6 +31,7 @@ var reload_audio: AudioStreamPlayer
 var ambience_audio: AudioStreamPlayer
 var footstep_streams: Array[AudioStream] = []
 var footstep_timer: float = 0.0
+var is_reloading: bool = false
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	_update_footsteps(delta)
 
 func shoot() -> void:
-	if fire_cooldown > 0.0 or ammo <= 0:
+	if fire_cooldown > 0.0 or ammo <= 0 or is_reloading:
 		return
 	fire_cooldown = 0.105
 	ammo -= 1
@@ -165,17 +166,20 @@ func shoot() -> void:
 
 
 func reload_weapon() -> void:
-	if ammo >= 30 or reserve_ammo <= 0:
+	if is_reloading or ammo >= 30 or reserve_ammo <= 0:
 		return
+	is_reloading = true
 	var needed := 30 - ammo
 	var loaded := mini(needed, reserve_ammo)
-	ammo += loaded
-	reserve_ammo -= loaded
+	var open_duration := _play_weapon_clip("magazine open")
+	await get_tree().create_timer(maxf(open_duration * 0.8, 0.18)).timeout
 	if is_instance_valid(reload_audio) and reload_audio.stream != null:
 		reload_audio.play()
-	_play_weapon_clip("magazine open")
-	await get_tree().create_timer(0.22).timeout
-	_play_weapon_clip("magazine close")
+	ammo += loaded
+	reserve_ammo -= loaded
+	var close_duration := _play_weapon_clip("magazine close")
+	await get_tree().create_timer(maxf(close_duration, 0.18)).timeout
+	is_reloading = false
 	print("Munição: ", ammo, " / ", reserve_ammo)
 
 func _build_first_person_weapon() -> void:
@@ -238,13 +242,17 @@ func _find_weapon_animation_player(root: Node) -> AnimationPlayer:
 			return found
 	return null
 
-func _play_weapon_clip(fragment: String) -> void:
+func _play_weapon_clip(fragment: String) -> float:
 	if weapon_animation_player == null:
-		return
+		return 0.0
+	var normalized_fragment := fragment.to_lower().replace("_", " ").replace("-", " ")
 	for clip in weapon_animation_player.get_animation_list():
-		if String(clip).to_lower().replace("_", " ").replace("-", " ").contains(fragment.to_lower().replace("_", " ").replace("-", " ")):
+		var clip_name := String(clip).to_lower().replace("_", " ").replace("-", " ")
+		if clip_name.contains(normalized_fragment):
+			var animation := weapon_animation_player.get_animation(clip)
 			weapon_animation_player.play(clip)
-			return
+			return animation.length if animation != null else 0.0
+	return 0.0
 
 func _weapon_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
