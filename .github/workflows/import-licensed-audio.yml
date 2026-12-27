@@ -40,7 +40,7 @@ jobs:
           ffmpeg -y -i /tmp/rifle_fire.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_fire.ogg
           ffmpeg -y -i /tmp/rifle_far.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_far.ogg
           ffmpeg -y -i /tmp/rifle_reload.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_reload.ogg
-          if ! curl -fL --retry 2 --retry-all-errors --retry-delay 5 -A "Mozilla/5.0" "https://sfxmint.com/dl/meadow-ambience-05.mp3" -o assets/audio/ambience/countryside_loop.mp3; then
+          if ! curl -fL --connect-timeout 10 --max-time 25 -A "Mozilla/5.0" "https://sfxmint.com/dl/meadow-ambience-05.mp3" -o assets/audio/ambience/countryside_loop.mp3; then
             echo "Ambient server rate-limited this runner; core footsteps, rifle and reload audio will still be committed."
             rm -f assets/audio/ambience/countryside_loop.mp3
           fi
