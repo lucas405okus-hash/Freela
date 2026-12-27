@@ -75,7 +75,7 @@ jobs:
               image = Image.open(path).convert("RGB")
               extrema = image.getextrema()
               assert image.width >= 640 and image.height >= 360, (name, image.size)
-              assert any(low != high for low, high in extrema), (name, extrema)
+              assert len(set(extrema)) > 0 and max(high for low, high in extrema) - min(low for low, high in extrema) > 8, (name, extrema)
               print(f"{name}: {image.width}x{image.height}, non-uniform pixels")
           PY
 
