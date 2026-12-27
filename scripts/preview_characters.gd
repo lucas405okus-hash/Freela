@@ -56,7 +56,7 @@ func _setup_stage() -> void:
 	add_child(floor)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 2.25, 12.8)
-	camera.look_at(Vector3(0, 0.15, 0), Vector3.UP)
-	camera.current = true
 	camera.fov = 48
 	add_child(camera)
+	camera.look_at(Vector3(0, 0.15, 0), Vector3.UP)
+	camera.current = true
