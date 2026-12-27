@@ -21,6 +21,7 @@ on:
       - "**.tscn"
       - "**.tres"
       - "project.godot"
+      - "assets/characters/generated/*.glb"
       - "export_presets.cfg"
       - ".github/workflows/godot-cloud-build.yml"
 
