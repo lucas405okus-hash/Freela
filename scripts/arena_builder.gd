@@ -13,10 +13,12 @@ var accent_mat: StandardMaterial3D
 var bark_mat: StandardMaterial3D
 var bark_light_mat: StandardMaterial3D
 var foliage_palette: Array[StandardMaterial3D] = []
+var imported_tree_scenes: Array[PackedScene] = []
 
 func _ready() -> void:
 	_setup_environment()
 	_create_materials()
+	_load_nature_assets()
 	_build_ground()
 	_build_dirt_track()
 	_build_map_edges()
@@ -102,7 +104,9 @@ func _build_ground() -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index in indices:
 		surface.set_color(colors[index])
-		surface.add_vertex(vertices[index])
+		var vertex_position: Vector3 = vertices[index]
+		surface.set_uv(Vector2(vertex_position.x / 5.0, vertex_position.z / 5.0))
+		surface.add_vertex(vertex_position)
 	surface.generate_normals()
 	var terrain := surface.commit()
 	terrain.surface_set_material(0, _terrain_material())
@@ -124,54 +128,41 @@ func _terrain_height(x: float, z: float) -> float:
 	var small_detail := sin(x * 0.29) * cos(z * 0.23) * 0.12
 	return (rolling + small_detail) * (0.18 + edge * 0.82) + edge * 1.05
 
-func _terrain_material() -> ShaderMaterial:
-	# Procedural PBR-like ground: layered grass, dry soil, tiny stones and mottled variation.
-	# Generated in-shader so the Android build does not depend on missing texture files.
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
-varying vec3 world_position;
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-void vertex() {
-	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	vec2 p = world_position.xz;
-	float broad = noise2(p * 0.105);
-	float medium = noise2(p * 0.72);
-	float fine = noise2(p * 5.5);
-	float dry = smoothstep(0.48, 0.72, noise2(p * 0.19 + 31.7));
-	float grass_patch = smoothstep(0.28, 0.76, broad * 0.68 + medium * 0.32);
-	vec3 grass_dark = vec3(0.105, 0.175, 0.065);
-	vec3 grass_light = vec3(0.235, 0.305, 0.105);
-	vec3 soil = vec3(0.235, 0.175, 0.105);
-	vec3 base = mix(grass_dark, grass_light, grass_patch);
-	base = mix(base, soil, dry * 0.34);
-	base *= 0.84 + fine * 0.28;
-	float pebble = step(0.91, noise2(p * 17.0));
-	base = mix(base, vec3(0.29, 0.27, 0.22), pebble * 0.20);
-	ALBEDO = base;
-	ROUGHNESS = 0.96;
-}
-"""
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	return material
+func _load_nature_assets() -> void:
+	# Load imported CC0 glTF trees only when the asset workflow has populated the folder.
+	imported_tree_scenes.clear()
+	var directory := DirAccess.open("res://assets/nature/trees")
+	if directory == null:
+		return
+	directory.list_dir_begin()
+	var file_name: String = directory.get_next()
+	while file_name != "":
+		if not directory.current_is_dir() and file_name.to_lower().ends_with(".glb"):
+			var packed: PackedScene = load("res://assets/nature/trees/" + file_name) as PackedScene
+			if packed != null:
+				imported_tree_scenes.append(packed)
+		file_name = directory.get_next()
+	directory.list_dir_end()
+
+func _terrain_material() -> Material:
+	var albedo_path := "res://assets/pbr/forest_ground/albedo.jpg"
+	var normal_path := "res://assets/pbr/forest_ground/normal_gl.jpg"
+	var roughness_path := "res://assets/pbr/forest_ground/roughness.jpg"
+	if ResourceLoader.exists(albedo_path) and ResourceLoader.exists(normal_path) and ResourceLoader.exists(roughness_path):
+		var material := StandardMaterial3D.new()
+		material.albedo_texture = load(albedo_path) as Texture2D
+		material.normal_enabled = true
+		material.normal_texture = load(normal_path) as Texture2D
+		material.normal_scale = 0.72
+		material.roughness_texture = load(roughness_path) as Texture2D
+		material.roughness = 1.0
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		return material
+	# Fallback stays usable before the asset-import workflow completes.
+	var fallback := StandardMaterial3D.new()
+	fallback.albedo_color = Color(0.30, 0.34, 0.22)
+	fallback.roughness = 1.0
+	return fallback
 
 func _build_grass_detail() -> void:
 	# Instanced grass clumps keep draw calls low on mobile.
@@ -366,6 +357,18 @@ func _build_spawn_markers() -> void:
 		add_child(marker)
 
 func _tree(pos: Vector3, scale_factor: float) -> void:
+	if not imported_tree_scenes.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(absf(pos.x * 97.0 + pos.z * 131.0)) + 8127
+		var model_index: int = rng.randi_range(0, imported_tree_scenes.size() - 1)
+		var tree_instance := imported_tree_scenes[model_index].instantiate() as Node3D
+		if tree_instance != null:
+			tree_instance.position = Vector3(pos.x, _terrain_height(pos.x, pos.z), pos.z)
+			tree_instance.scale = Vector3.ONE * scale_factor * 1.65
+			tree_instance.rotation.y = rng.randf_range(0.0, TAU)
+			add_child(tree_instance)
+			return
+
 	pos.y = _terrain_height(pos.x, pos.z)
 		var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.13 * scale_factor
