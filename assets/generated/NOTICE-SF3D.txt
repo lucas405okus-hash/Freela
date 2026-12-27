@@ -1,0 +1,10 @@
+# Third-party model notices
+
+## Stable Fast 3D (SF3D)
+If SF3D model materials or derivatives are used or distributed, include the current Stability AI Community License and comply with its attribution and distribution terms. The license currently limits royalty-free commercial use to individuals/organizations with annual revenue at or below USD 1,000,000; above that threshold an Enterprise License is required.
+
+Official code: https://github.com/Stability-AI/stable-fast-3d
+Model: https://huggingface.co/stabilityai/stable-fast-3d
+License: https://github.com/Stability-AI/stable-fast-3d/blob/main/LICENSE.md
+
+Do not bundle model weights in this game repository. Keep Hugging Face tokens out of source control.
