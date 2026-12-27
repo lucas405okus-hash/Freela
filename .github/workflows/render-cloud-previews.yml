@@ -6,6 +6,7 @@ on:
     branches:
       - godot-cloud-build
       - third-person-rebuild
+      - terrain3d-map-lab
     paths:
       - ".github/workflows/render-cloud-previews.yml"
       - "scripts/**"
@@ -55,7 +56,7 @@ jobs:
 
       - name: Capture the visual vertical slice
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/visual_demo.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
 
       - name: Capture generated PMC operator model
         run: |
