@@ -1,19 +1,15 @@
-; Godot 4 FPS starter project
+; Godot 4 Freela FPS - Rocky Hills visual demo
 config_version=5
-
 [application]
-config/name="FPS Arena"
-run/main_scene="res://scenes/lobby.tscn"
-
+config/name="Freela FPS - Rocky Hills Demo"
+run/main_scene="res://scenes/visual_demo.tscn"
 [autoload]
 GameData="*res://scripts/game_data.gd"
 VisualCapture="*res://scripts/visual_capture.gd"
-
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
