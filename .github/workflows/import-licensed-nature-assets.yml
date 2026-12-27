@@ -22,9 +22,9 @@ jobs:
         run: |
           mkdir -p assets/pbr/forest_ground
           base="https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01"
-          curl -fL "$base_diff_2k.jpg" -o assets/pbr/forest_ground/albedo.jpg
-          curl -fL "$base_nor_gl_2k.jpg" -o assets/pbr/forest_ground/normal_gl.jpg
-          curl -fL "$base_rough_2k.jpg" -o assets/pbr/forest_ground/roughness.jpg
+          curl -fL "${base}_diff_2k.jpg" -o assets/pbr/forest_ground/albedo.jpg
+          curl -fL "${base}_nor_gl_2k.jpg" -o assets/pbr/forest_ground/normal_gl.jpg
+          curl -fL "${base}_rough_2k.jpg" -o assets/pbr/forest_ground/roughness.jpg
           file assets/pbr/forest_ground/*.jpg
       - name: Fetch CC0 Quaternius nature models
         run: |
