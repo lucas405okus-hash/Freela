@@ -1,37 +1,62 @@
-# Realistic FPS Asset Pipeline
+# Pipeline de assets realistas — Freela FPS
 
-This file records candidate sources before any third-party files are imported. A source being listed here does not mean its assets have already been downloaded or integrated.
+## Decisão técnica
 
-## Character and animation
+A geração principal de objetos estáticos será feita com **Stable Fast 3D (SF3D)**, da Stability AI:
+- Código oficial: https://github.com/Stability-AI/stable-fast-3d
+- Modelo: https://huggingface.co/stabilityai/stable-fast-3d
+- Gera malha 3D com UV e textura a partir de uma imagem; exporta GLB.
+- A documentação oficial indica cerca de 6 GB de VRAM por imagem.
+- Requer solicitar acesso ao modelo no Hugging Face e autenticar com token de leitura.
+- Licença: Stability AI Community License. Permite uso comercial gratuito enquanto a receita anual do indivíduo/organização não ultrapassar US$ 1 milhão; acima disso exige licença Enterprise. Para distribuição, cumprir atribuição e demais termos da licença. Confirmar os termos atuais antes de publicar o jogo.
 
-- **Preferred realistic route:** Adobe Mixamo's SWAT Guy character plus rifle locomotion / weapon handling animations. Mixamo provides rigged characters and motion-captured animation clips. The public FPS Mode Godot project documents using these assets under Mixamo's terms, but explicitly excludes the raw model/texture files from its public repository because the terms do not allow redistribution as standalone files. Download through the official Mixamo account and keep source files out of this public repo unless the current terms explicitly allow it.
-  - Official site: https://www.mixamo.com/
-  - Reference project and its asset/redistribution note: https://github.com/kter1/fps-mode-public
-- **Free fallback, not photorealistic:** Poly Molly's rigged Soldier character is free for commercial use under its Free License, has a Mixamo-compatible skeleton, and includes animation options. It is low-poly, so use only if the user accepts a stylized look.
-  - Model: https://polymolly.dev/characters/soldier
-  - License: https://polymolly.dev/license
+**Não usar Hunyuan3D-2.1 no produto comercial:** a licença oficial do modelo é não comercial. Não integrar seus pesos ou outputs ao pipeline comercial sem autorização separada por escrito.
 
-## Environment and materials
+## Onde cada ferramenta entra
 
-- **PBR textures, HDRIs and props:** Poly Haven. Assets are CC0, including commercial use; record the chosen asset names and source URLs in the final manifest.
-  - Library: https://polyhaven.com/
-  - License: https://polyhaven.com/license
-- **Modular military environment candidate:** Nolarth Military Checkpoint. The source page advertises a CC0 pack with a Godot 4 demo. Inspect package size, individual files, and mobile performance before import; do not assume all content is suitable for Android.
-  - Source: https://nolarth.itch.io/militarycheckpoint
+| Necessidade | Ferramenta |
+|---|---|
+| Props estáticos (rochas, barris, móveis, objetos de cenário, acessórios) | SF3D |
+| Personagens humanos articulados | Modelos humanos rigados de fonte licenciada + Blender; SF3D não cria um personagem pronto para animação |
+| Floresta, solo, pedras, madeira e materiais PBR | Poly Haven (CC0) e ambientCG (CC0) |
+| Limpeza de malha, retopologia, rig, LOD e exportação | Blender |
+| Importação, materiais, colisão e testes | Godot 4.8 |
 
-## Audio
+Fontes:
+- Poly Haven: https://polyhaven.com/ — CC0.
+- ambientCG: https://ambientcg.com/ — CC0.
+- Blender: https://www.blender.org/
+- SF3D: https://github.com/Stability-AI/stable-fast-3d
 
-- **Footsteps, cloth, gear handling and generic foley:** Kenney RPG Audio, CC0. Suitable as a starter layer, not as final realistic rifle recordings.
-  - Source: https://kenney.nl/assets/rpg-audio
-- **Impacts and physical hit sounds:** Kenney Impact Sounds, CC0. Use as a placeholder layer where appropriate; keep gunshot audio distinct and spatial.
-  - Source: https://kenney.nl/assets/impact-sounds
-- **Gunshots:** choose a dedicated firearm recording library only after checking the license on the original source page for every pack/file. Do not assume a demo video's sound effects are included with its code repository.
+## Preparar o gerador (máquina com GPU)
 
-## Integration rules
+1. Instalar Python compatível, PyTorch para a GPU e dependências seguindo o README oficial do SF3D.
+2. Clonar o repositório oficial SF3D fora deste repositório de jogo.
+3. Solicitar acesso ao modelo no Hugging Face e executar `huggingface-cli login` com token de leitura. Nunca salvar o token no Git, Actions ou arquivos do projeto.
+4. Definir `SF3D_REPO` apontando para a pasta clonada.
+5. Rodar:
 
-1. Do not import low-poly assets as if they were photorealistic final art.
-2. Do not commit Mixamo source files or any asset whose license prohibits public redistribution.
-3. For every imported asset, record author, exact source URL, license/version, required attribution, local path, and any restrictions.
-4. Optimize textures, LODs, mesh complexity, collision, shadows, and audio for Android.
-5. Keep the current playable project intact; build the new map and operator as separate scenes, then switch over only after they load and run correctly.
-6. The asset shortlist is research only. Nothing in this document should be described as already integrated.
+```bash
+tools/run_sf3d.sh caminho/para/imagem.png
+```
+
+O GLB será escrito em `assets/generated/sf3d/`. Inspecionar no Blender, ajustar escala/orientação, remover artefatos, otimizar malha e validar os materiais antes de usar no jogo.
+
+Exemplo manual oficial:
+```bash
+python run.py demo_files/examples/chair1.png --output-dir output/
+```
+
+## Regras de qualidade e integração
+
+- Uma imagem de entrada é referência de objeto único. Não tratar uma geração de uma vista como personagem completo, multi-view ou rigado.
+- Não usar SF3D como gerador de personagem animado. Personagens precisam de malha adequada, esqueleto humano, pesos de skinning, animações e testes de deformação.
+- Para objetos de gameplay, conferir silhueta, espessura, pivô, escala real, colisão e leitura à distância.
+- Não substituir o projeto funcional de uma vez. Importar novos GLBs em cenas de teste separadas; só trocar assets da cena principal depois de comparar capturas reais.
+- Preferir texturas 1K/2K e LODs para Android; reservar 4K para assets grandes/visíveis de perto se o orçamento de memória permitir.
+- Não confundir “GLB importado” com “realista”: cada asset passa por inspeção visual no Godot e no aparelho Android.
+- Registrar origem, autor, URL, licença, data, modificações e caminho no manifesto de assets.
+
+## Limitações honestas
+
+GitHub Actions hospedado não dispõe de GPU CUDA adequada para gerar modelos SF3D. A geração ocorre em máquina com GPU e autenticação; GitHub guarda scripts, referências, GLBs finais licenciados e valida a importação. Não baixar pesos gigantes em cada build.
