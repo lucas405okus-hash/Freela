@@ -213,9 +213,14 @@ func _build_interface() -> void:
 	left_panel.anchor_bottom = 0.78
 	_style_panel(left_panel, Color(0.018, 0.035, 0.04, 0.82), Color(0.28, 0.48, 0.39, 0.7))
 	add_child(left_panel)
+	var left_scroll := ScrollContainer.new()
+	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_panel.add_child(left_scroll)
 	var left_col := VBoxContainer.new()
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_col.add_theme_constant_override("separation", 9)
-	left_panel.add_child(left_col)
+	left_scroll.add_child(left_col)
 	_add_heading(left_col, "CENTRAL DE JOGO")
 	_add_button(left_col, "▶   JOGAR AGORA", _start_game, true)
 	_add_button(left_col, "TREINAMENTO", _start_game)
@@ -240,9 +245,14 @@ func _build_interface() -> void:
 	right_panel.anchor_bottom = 0.91
 	_style_panel(right_panel, Color(0.018, 0.035, 0.04, 0.82), Color(0.28, 0.48, 0.39, 0.7))
 	add_child(right_panel)
+	var right_scroll := ScrollContainer.new()
+	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_panel.add_child(right_scroll)
 	var right_col := VBoxContainer.new()
+	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_col.add_theme_constant_override("separation", 8)
-	right_panel.add_child(right_col)
+	right_scroll.add_child(right_col)
 	_add_heading(right_col, "EQUIPAMENTO")
 	weapon_label = _label("RIFLE  /  PADRÃO", 15, Color(0.93, 0.95, 0.88))
 	right_col.add_child(weapon_label)
@@ -376,7 +386,7 @@ func _load_character_model(index: int) -> void:
 		return
 	operator_model.name = "LobbyCivilianCharacter"
 	operator_model.position = Vector3(0.0, 0.0, 0.2)
-	operator_model.rotation.y = deg_to_rad(180.0)
+	operator_model.rotation.y = deg_to_rad(0.0)
 	operator_model.scale = Vector3.ONE * 1.0
 	stage.add_child(operator_model)
 	animation_player = _find_animation_player(operator_model)
