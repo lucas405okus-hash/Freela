@@ -279,6 +279,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 	trunk_visual.position = pos + Vector3(0, 1.4 * scale_factor, 0)
 	trunk_visual.material_override = wood_mat
 	add_child(trunk_visual)
+	# Layered foliage gives each tree a fuller, less primitive silhouette.
 	var crown := SphereMesh.new()
 	crown.radius = 1.45 * scale_factor
 	crown.height = 2.4 * scale_factor
@@ -287,6 +288,19 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 	crown_visual.position = pos + Vector3(0, 3.0 * scale_factor, 0)
 	crown_visual.material_override = leaf_mat
 	add_child(crown_visual)
+	for canopy_offset: Vector3 in [
+		Vector3(-0.72, 2.75, 0.12),
+		Vector3(0.68, 2.85, 0.08),
+		Vector3(0.05, 3.45, -0.55)
+	]:
+		var cluster := MeshInstance3D.new()
+		var cluster_mesh := SphereMesh.new()
+		cluster_mesh.radius = 0.92 * scale_factor
+		cluster_mesh.height = 1.55 * scale_factor
+		cluster.mesh = cluster_mesh
+		cluster.position = pos + canopy_offset * scale_factor
+		cluster.material_override = leaf_mat
+		add_child(cluster)
 	var body := StaticBody3D.new()
 	body.position = pos + Vector3(0, 1.4 * scale_factor, 0)
 	var shape := CollisionShape3D.new()
