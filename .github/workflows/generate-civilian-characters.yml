@@ -59,6 +59,17 @@ jobs:
           - Ara 3D Gen states that exported characters may be used commercially without attribution.
           - Models are medium-detail GLB files with rigged locomotion and shooter animations.
           EOF
+          python3 - <<'PY'
+          import glob, json, struct
+          for path in sorted(glob.glob("assets/characters/generated/civilian_*.glb")):
+              data = open(path, "rb").read()
+              chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+              if chunk_type != 0x4E4F534A:
+                  raise SystemExit(f"Invalid GLB JSON chunk: {path}")
+              document = json.loads(data[20:20 + chunk_length])
+              clips = [item.get("name", "<unnamed>") for item in document.get("animations", [])]
+              print(path, "meshes=", len(document.get("meshes", [])), "animations=", clips)
+          PY
           ls -lh assets/characters/generated
 
       - name: Commit generated models
