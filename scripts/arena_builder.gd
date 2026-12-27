@@ -107,7 +107,7 @@ func _build_ground() -> void:
 	_build_grass_detail()
 
 func _terrain_height(x: float, z: float) -> float:
-	var edge := clamp((max(abs(x), abs(z)) - 13.0) / 15.0, 0.0, 1.0)
+	var edge: float = clampf((maxf(absf(x), absf(z)) - 13.0) / 15.0, 0.0, 1.0)
 	var rolling := sin(x * 0.105 + z * 0.045) * 0.48 + cos(z * 0.13 - x * 0.035) * 0.32
 	var small_detail := sin(x * 0.29) * cos(z * 0.23) * 0.12
 	return (rolling + small_detail) * (0.18 + edge * 0.82) + edge * 1.05
