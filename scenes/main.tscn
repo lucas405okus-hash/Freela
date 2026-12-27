@@ -14,11 +14,16 @@ script = ExtResource("1_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 
-[node name="Head" type="Node3D" parent="Player"]
-position = Vector3(0, 0.65, 0)
+[node name="CameraPivot" type="Node3D" parent="Player"]
+position = Vector3(0, 1.48, 0)
 
-[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot"]
+spring_length = 4.2
+margin = 0.18
+
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D"]
 current = true
+fov = 70.0
 
 [node name="EnemyA" type="CharacterBody3D" parent="."]
 position = Vector3(-7, 1, -7)
@@ -34,4 +39,3 @@ script = ExtResource("3_enemy")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")
-
