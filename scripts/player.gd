@@ -136,6 +136,7 @@ func shoot() -> void:
 		return
 	fire_cooldown = 0.105
 	ammo -= 1
+	_play_weapon_clip("fire")
 	if is_instance_valid(shot_audio) and shot_audio.stream != null:
 		shot_audio.play()
 	if is_instance_valid(weapon_root):
@@ -172,9 +173,9 @@ func reload_weapon() -> void:
 	reserve_ammo -= loaded
 	if is_instance_valid(reload_audio) and reload_audio.stream != null:
 		reload_audio.play()
-	_play_weapon_clip("magazine-open")
+	_play_weapon_clip("magazine open")
 	await get_tree().create_timer(0.22).timeout
-	_play_weapon_clip("magazine-close")
+	_play_weapon_clip("magazine close")
 	print("Munição: ", ammo, " / ", reserve_ammo)
 
 func _build_first_person_weapon() -> void:
@@ -241,7 +242,7 @@ func _play_weapon_clip(fragment: String) -> void:
 	if weapon_animation_player == null:
 		return
 	for clip in weapon_animation_player.get_animation_list():
-		if String(clip).to_lower().contains(fragment.to_lower()):
+		if String(clip).to_lower().replace("_", " ").replace("-", " ").contains(fragment.to_lower().replace("_", " ").replace("-", " ")):
 			weapon_animation_player.play(clip)
 			return
 
