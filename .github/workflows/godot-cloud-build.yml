@@ -96,6 +96,9 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit
 
+      - name: Validate imported PMC rig and combat animations
+        run: godot --headless --path . --script res://scripts/validate_operator.gd
+
       - name: Export Web build
         if: inputs.target == 'Web' || inputs.target == 'Both' || github.event_name == 'push'
         run: |
