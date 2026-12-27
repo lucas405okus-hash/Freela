@@ -81,7 +81,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase --autostash origin terrain3d-v1.1.0-android-test-2
           git add assets/characters/generated
           git commit -m "Add rigged realistic civilian FPS characters" || exit 0
-          git push origin HEAD:terrain3d-v1.1.0-android-test-2
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin terrain3d-v1.1.0-android-test-2
+            if git push origin HEAD:terrain3d-v1.1.0-android-test-2; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
