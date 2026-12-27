@@ -126,6 +126,9 @@ func _setup_shot_audio() -> void:
 	add_child(shot_audio)
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(player) and (bool(player.get("is_eliminated")) or int(player.get("health")) <= 0):
+		velocity = Vector3.ZERO
+		return
 	if attack_timer > 0.0:
 		attack_timer -= delta
 	if attack_animation_timer > 0.0:
@@ -178,7 +181,11 @@ func _attack_player() -> void:
 	if hit and hit.collider == player and player.has_method("take_damage"):
 		player.take_damage(damage)
 
-func take_damage(amount: int) -> void:
-	health -= amount
-	if health <= 0:
+func take_damage(amount: int) -> bool:
+	if amount <= 0 or health <= 0:
+		return false
+	health = maxi(health - amount, 0)
+	if health == 0:
 		queue_free()
+		return true
+	return false
