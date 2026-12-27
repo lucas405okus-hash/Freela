@@ -196,7 +196,7 @@ namespace Freela
             scaler.matchWidthOrHeight = 0.5f;
             if (FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             CreateText(canvas.transform, "FREELA FPS  |  TREINO", 26, new Vector2(0.02f, 0.95f), new Vector2(0.35f, 0.99f), TextAnchor.MiddleLeft);
-            FpsPlayerController.HudText = CreateText(canvas.transform, "VIDA  100     MUNIÇÃO  30 / 120", 24, new Vector2(0.34f, 0.02f), new Vector2(0.68f, 0.08f), TextAnchor.MiddleCenter);
+            FpsPlayerController.HudText = FpsPlayerController.HudText = CreateText(canvas.transform, "VIDA  100     MUNIÇÃO  30 / 120", 24, new Vector2(0.34f, 0.02f), new Vector2(0.68f, 0.08f), TextAnchor.MiddleCenter);
             CreatePanel(canvas.transform, "Move_Joystick", new Vector2(0.03f, 0.08f), new Vector2(0.23f, 0.38f), new Color(1, 1, 1, 0.12f)).AddComponent<VirtualJoystick>();
             var look = CreatePanel(canvas.transform, "Look_Area", new Vector2(0.52f, 0.12f), new Vector2(0.97f, 0.90f), new Color(1, 1, 1, 0.015f));
             look.AddComponent<LookPad>();
@@ -221,6 +221,7 @@ namespace Freela
             go.transform.SetParent(parent, false);
             var rect = go.GetComponent<RectTransform>(); rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var text = go.GetComponent<Text>(); text.text = value; text.font = Resources.GetBuiltinResource<Font>("Arial.ttf"); text.fontSize = size; text.color = Color.white; text.alignment = anchor; text.fontStyle = FontStyle.Bold;
+            return text;
         }
 
         private void CreateButton(Transform parent, string label, Vector2 min, Vector2 max, Action action)
@@ -235,7 +236,7 @@ namespace Freela
         private void CreateHoldButton(Transform parent, string label, Vector2 min, Vector2 max, bool fire, bool aim)
         {
             var go = CreatePanel(parent, "Hold_" + label, min, max, new Color(0.45f, 0.13f, 0.08f, 0.72f));
-            var hold = go.AddComponent<HoldActionButton>(); hold.fire = fire; hold.aim = aim;
+            var hold = go.AddComponent<HoldActionButton>(); hold.fire = fire; hold.aim = aim; hold.aim = aim;
             var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text)); textGo.transform.SetParent(go.transform, false);
             var rect = textGo.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var text = textGo.GetComponent<Text>(); text.text = label; text.font = Resources.GetBuiltinResource<Font>("Arial.ttf"); text.fontSize = 18; text.color = Color.white; text.alignment = TextAnchor.MiddleCenter; text.fontStyle = FontStyle.Bold;
@@ -290,6 +291,10 @@ namespace Freela
         public static bool JumpRequested;
         public static bool ReloadRequested;
         public static bool FireHeld;
+        public static bool AimHeld;
+        public static Text HudText;
+        private int magazine = 30;
+        private int reserveAmmo = 120;
         private CharacterController body;
         private Transform view;
         private float pitch;
@@ -312,6 +317,8 @@ namespace Freela
             if (look.sqrMagnitude < 0.001f && Mouse.current != null && Mouse.current.rightButton.isPressed)
                 look = Mouse.current.delta.ReadValue() * 0.12f;
             transform.Rotate(Vector3.up, look.x * 0.12f, Space.World);
+            var playerCamera = view.GetComponent<Camera>();
+            if (playerCamera != null) playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, AimHeld ? 54f : 78f, dt * 13f);
             var playerCamera = view.GetComponent<Camera>();
             if (playerCamera != null) playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, AimHeld ? 54f : 78f, dt * 13f);
             pitch = Mathf.Clamp(pitch - look.y * 0.12f, -82f, 82f);
@@ -373,7 +380,16 @@ namespace Freela
     public sealed class HoldActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         public bool fire;
-        public void OnPointerDown(PointerEventData eventData) { if (fire) FpsPlayerController.FireHeld = true; }
-        public void OnPointerUp(PointerEventData eventData) { if (fire) FpsPlayerController.FireHeld = false; }
+        public bool aim;
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (fire) FpsPlayerController.FireHeld = true;
+            if (aim) FpsPlayerController.AimHeld = true;
+        }
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (fire) FpsPlayerController.FireHeld = false;
+            if (aim) FpsPlayerController.AimHeld = false;
+        }
     }
 }
