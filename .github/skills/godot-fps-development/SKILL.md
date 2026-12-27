@@ -1,48 +1,52 @@
 ---
 name: godot-fps-development
-description: Develop this Godot 4 competitive first-person shooter with civilian characters, natural outdoor maps, realistic weapons, animation, audio, Android controls and verified assets.
+description: Develop Freela FPS as a realistic third-person mobile tactical shooter with PMC operators, detailed weapons, natural forest and mountain maps, combat animation, Android controls, and verified assets.
 ---
 
-# Godot FPS Development Skill
+# Freela FPS — project-specific development skill
 
-## Game identity
-- This is a competitive first-person shooter between players.
-- Characters are ordinary civilian people in casual clothing.
-- Do not use soldiers, military uniforms, war themes, military bases, combat vehicles or military props.
-- Avoid large urban environments. Prefer varied outdoor arenas such as fields, farms, forests, islands, quarries and isolated buildings.
-- Weapons and shooting remain part of the FPS gameplay; the visual identity must not become military.
-- Preserve the user's existing playable Godot base and mobile support.
+## Current product direction (authoritative)
+- Engine: Godot 4.8.
+- Camera/gameplay: third-person shooter (TPS); do not restore first-person gameplay.
+- Combat direction: responsive mobile shooter inspired by the pacing and readability of Call of Duty: Mobile. Do not copy proprietary maps, UI, characters, or assets.
+- Characters: realistic human PMC operators with detailed clothing, equipment, rigging, and combat animations.
+- Map: expansive natural mountain/forest environment with ridgelines, valleys, slopes, believable terrain silhouettes, dense varied vegetation, rocks, roots, and tactical cover.
+- Weapons: detailed realistic 3D weapons with correct scale, materials, attachments, and handling animations.
+- Visual target: high realism; no Roblox/Minecraft look, primitive cubes, spheres pretending to be trees, empty terrain, flat green floors, or placeholder assets in player-facing scenes.
 
-## Technical rules
-- Target Godot 4.x and GDScript 2.0; do not silently upgrade the engine.
-- Preserve the mobile-friendly `gl_compatibility` renderer unless a deliberate compatibility/performance review justifies a change.
-- Keep the project runnable from `project.godot` and its configured main scene.
-- Read `.github/skills/godot-gamedev/SKILL.md` before substantial implementation.
-- Prefer rigged, textured 3D characters, PBR environment assets and spatial audio over primitive placeholders.
-- Record exact source, creator, license and attribution requirements for every external asset.
-- Do not redistribute assets whose terms prohibit it.
+## Required project context
+- Read this skill and `.github/skills/godot-gamedev/SKILL.md` before substantial changes.
+- Preserve the current Godot 4.8 project and branch isolation. Do not migrate engine or renderer without an explicit reason and test.
+- Android uses the Mobile renderer; Web uses Compatibility. Terrain3D platform/renderer compatibility must be tested separately.
+- Do not replace the existing playable game or main branch while experimenting. Use a dedicated branch for terrain experiments and merge only after validation and visual approval.
+- Preserve existing TPS controls, PMC rig, weapon, HUD, and gameplay unless the task explicitly changes them.
 
-## Visual priorities
-1. Replace placeholder opponents with varied civilian characters wearing casual clothing.
-2. Create a believable first-person view with arms, hands, weapon handling, aim, recoil and reload animation.
-3. Build outdoor maps with terrain, vegetation, rocks, farm structures, island/coastal or woodland landmarks, and balanced cover.
-4. Add footsteps, weapon reports, reloads, impacts, ambience and UI audio.
-5. Keep geometry, texture resolution, shadows, draw calls and audio voices within Android performance budgets.
+## Terrain and worldbuilding
+- Use Terrain3D for production terrain, not a hand-built grid mesh as the final solution.
+- Prefer a real heightmap with natural ridges, erosion, drainage, valleys, and varied slopes. Source it from a reproducible, license-compatible generator or asset.
+- Use Terrain3D texture sets with real PBR albedo, normal, roughness, and height/AO maps where supported. Avoid stretching one flat material across the whole map.
+- Build believable material zones: soil, forest floor, grass, gravel, exposed rock, wet areas, and path wear. Blend by slope, height, masks, and hand-authored paint.
+- Use real licensed tree, bush, fern, grass, stump, root, and rock assets. Vary scale, rotation, species, density, and clustering; keep combat lanes and spawn areas readable.
+- Use Terrain3D foliage instancing and LODs where appropriate. Do not replace detailed assets with primitive geometry to inflate object counts.
+- Keep a manifest with exact asset source, creator, license, attribution, file path, and any restrictions. Never assume the repository license covers third-party assets.
+- Android constraints: test the actual device profile; keep Terrain3D region count conservative (start near 128 max_regions and tune), use Godot-importable PNG/TGA textures instead of DDS, and enable ETC2/ASTC as appropriate. Android Terrain3D support is still experimental.
+- Web Terrain3D support is experimental. Do not claim Web compatibility until its own export and runtime test passes.
 
-## Gameplay priorities
-1. Maintain reliable first-person movement, aiming, collision and touch controls.
-2. Build competitive rounds, teams, scoring and readable spawn locations.
-3. Keep weapon damage, health and cooldowns configurable.
-4. Improve enemy navigation and cover use for offline testing.
-5. Add real multiplayer and matchmaking only after the single-player foundation is stable.
+## Rendering and performance
+- Prioritize terrain silhouette, PBR response, vegetation quality, atmospheric depth, and lighting before stacking post-processing effects.
+- Avoid expensive effects on mobile unless measured. Keep shadows, draw calls, texture memory, foliage density, and LOD budgets explicit.
+- Keep Forward+/Mobile/Compatibility renderer differences documented. Do not assume volumetric fog or planar reflections work identically on all targets.
 
-## Quality checks
-- Confirm every scene resource path exists and imported assets load.
-- Check GDScript syntax and Godot 4 API names.
-- Ensure collision shapes match visible meshes and animation references are valid.
-- Test the main scene in Godot on the target Android device before describing it as playable.
-- Never claim a build or workflow succeeded without reading its result.
-- If Godot runtime is unavailable, clearly state that code changes are untested.
+## Verification gates
+1. Static audit: scene references, asset files, resource imports, licenses, and project settings.
+2. Plugin gate: confirm Terrain3D GDExtension loads in the Linux CI runner and the Terrain3D class is registered.
+3. Content gate: load the test terrain scene, confirm terrain resource and material/foliage references resolve.
+4. Build gate: export Android APK and Web separately; inspect export logs and artifact sizes.
+5. Visual gate: render real screenshots from the actual Terrain3D scene, inspect them, and compare terrain silhouette, texture scale/blending, vegetation composition, and depth against the agreed references.
+6. Device gate: test Android APK on a real device for terrain loading, collision, frame rate, memory, and controls.
+- A successful import or APK export is not proof of a working terrain scene or good visuals.
+- Never claim visual quality, Android runtime, Web runtime, or gameplay is verified unless that exact test was performed.
+- If a gate fails, report the exact error and fix the cause before adding more effects.
 
-## Current milestone
-The game has a working first-person foundation confirmed by the user, placeholder weapon and HUD, and procedural maps. The current direction is a civilian competitive FPS in natural/outdoor arenas. The rural map and civilian character pipeline are still provisional and must be tested and visually reviewed.
+## Handoff
+Report changed files, the exact workflow/test results, screenshot evidence, and what remains unverified. Do not claim a milestone is finished based only on code generation.
