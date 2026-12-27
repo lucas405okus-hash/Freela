@@ -56,3 +56,28 @@ Unity Build Automation oferece histórico detalhado de builds, logs e download d
 - Não afirmar que estou vendo o Editor em tempo real. O que posso inspecionar remotamente são logs, artefatos e a build WebGL executável no navegador.
 
 Documentação: https://docs.unity.com/en-us/build-automation/check-build-results/overview
+
+
+## Implementação inicial registrada na branch `unity-prototype`
+
+- Criada a pasta `UnityProject` com manifesto de pacotes para Unity 6.0, URP 17, Input System, UGUI e glTFast.
+- Adicionado bootstrap de cena no Editor, configuração inicial de URP e orientação landscape.
+- Adicionado primeiro controlador FPS com CharacterController, câmera, joystick virtual, área de olhar e botões de toque.
+- Adicionada construção procedural inicial de relevo, estrada e cobertura de grama.
+- Reaproveitados arquivos GLB que já estavam no repositório: dois personagens civis, três árvores, dois celeiros e rifle de primeira pessoa; as licenças de origem foram copiadas junto.
+- GLBs são carregados de StreamingAssets via glTFast/URL para suportar Android e WebGL; não dependem de File.Exists em StreamingAssets.
+- Adicionado script de build para APK Android ARM64 e WebGL.
+- Adicionado workflow GitHub Actions de validação estrutural e presença dos assets.
+
+## Estado verificado
+
+A branch e os arquivos foram gravados no GitHub. O workflow estrutural está cadastrado como ativo, mas ainda não há execução reportada. Nenhuma compilação Unity foi executada nesta sessão; portanto C# não foi compilado, a cena não foi aberta no Editor, e não existe APK nem WebGL publicado.
+
+## Próximas dependências
+
+1. Validar a compilação real no Unity 6.0.60f1, corrigindo qualquer divergência de API/package.
+2. Criar/conectar uma organização Unity DevOps e apontar Unity Build Automation para a branch `unity-prototype`, com targets Android e WebGL. A autorização GitHub é feita no Unity Dashboard e não pode ser substituída por credenciais enviadas no chat.
+3. Configurar WebGL como preview web e um destino de hospedagem acessível por link.
+4. Executar builds, revisar logs, validar a cena e obter capturas reais. O APK deve ser instalado em Android físico antes de aprovar controles e desempenho.
+
+A implementação atual é uma fundação de vertical slice. Não representa jogo completo, multiplayer, bots com IA, matchmaking, economia/loja funcional ou qualidade visual final.
