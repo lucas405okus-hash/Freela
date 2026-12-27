@@ -2,9 +2,6 @@ name: Import licensed nature and PBR assets
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - terrain3d-v1.1.0-android-test-2
 
 permissions:
   contents: write
