@@ -202,8 +202,6 @@ func _build_imported_vegetation() -> void:
 		tree.scale = Vector3.ONE * tree_scale
 		tree.position = Vector3(x, _height(x, z), z)
 		tree.rotation.y = rng.randf_range(0.0, TAU)
-		tree.visibility_range_end = 105.0
-		tree.visibility_range_end_margin = 12.0
 		for visual in tree.find_children("*", "GeometryInstance3D", true, false):
 			var part := visual as GeometryInstance3D
 			part.visibility_range_end = 105.0
@@ -229,7 +227,6 @@ func _build_imported_vegetation() -> void:
 		bush.scale = Vector3.ONE * bush_scale
 		bush.position = Vector3(x, _height(x, z), z)
 		bush.rotation.y = rng.randf_range(0.0, TAU)
-		bush.visibility_range_end = 62.0
 		for visual in bush.find_children("*", "GeometryInstance3D", true, false):
 			var part := visual as GeometryInstance3D
 			part.visibility_range_end = 62.0
