@@ -1,7 +1,7 @@
 extends Node3D
 
 # Outdoor rural arena: open fields, a tree line, farm buildings and natural cover.
-# Kept lightweight for Godot's mobile renderer; replace primitives with licensed assets later.
+# Mobile-friendly rural arena using imported CC0 GLB assets and instanced vegetation.
 
 var ground_mat: StandardMaterial3D
 var grass_mat: StandardMaterial3D
@@ -90,8 +90,6 @@ func _build_ground() -> void:
 			var pz := -extent + (float(z) / float(resolution)) * extent * 2.0
 			var h := _terrain_height(px, pz)
 			vertices.append(Vector3(px, h, pz))
-			var edge: float = clampf((maxf(absf(px), absf(pz)) - 16.0) / 12.0, 0.0, 1.0)
-			var variation: float = 0.5 + 0.5 * sin(px * 0.31 + pz * 0.17)
 			colors.append(Color.WHITE) # PBR albedo must not be multiplied by the old green vertex tint.
 	for z in range(resolution):
 		for x in range(resolution):
