@@ -22,7 +22,7 @@ var touch_jump_requested: bool = false
 var is_eliminated: bool = false
 var is_reloading: bool = false
 var fire_cooldown: float = 0.0
-var camera_pitch: float = -8.0
+var camera_pitch: float = deg_to_rad(-8.0)
 var muzzle_flash_timer: float = 0.0
 var muzzle_light: OmniLight3D
 var shot_audio: AudioStreamPlayer
