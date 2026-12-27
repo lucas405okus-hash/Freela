@@ -1,0 +1,61 @@
+name: Import licensed nature and PBR assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/import-licensed-nature-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game branch
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-v1.1.0-android-test-2
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download CC0 PBR ground maps from Poly Haven
+        run: |
+          mkdir -p assets/pbr/forest_ground
+          base="https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01"
+          curl -fL "$base\_diff_2k.jpg" -o assets/pbr/forest_ground/albedo.jpg
+          curl -fL "$base\_nor_gl_2k.jpg" -o assets/pbr/forest_ground/normal_gl.jpg
+          curl -fL "$base\_rough_2k.jpg" -o assets/pbr/forest_ground/roughness.jpg
+          file assets/pbr/forest_ground/*.jpg
+      - name: Fetch CC0 Quaternius nature models
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git /tmp/quaternius
+          cd /tmp/quaternius
+          git sparse-checkout set public/glb/nature_pack
+          cd -
+          mkdir -p assets/nature/trees
+          find /tmp/quaternius/public/glb/nature_pack -type f -iname '*tree*.glb' | sort | head -n 5 | while read -r model; do
+            cp "$model" "assets/nature/trees/$(basename "$model")"
+          done
+          test "$(find assets/nature/trees -type f -name '*.glb' | wc -l)" -gt 0
+          du -h assets/nature/trees/*
+      - name: Record asset licenses
+        run: |
+          cat > assets/THIRD_PARTY_ASSETS.md <<'EOF'
+          # Third-party game assets
+
+          - Ground PBR: Forest Ground 01 by Rob Tuytel, Poly Haven. CC0.
+            Source: https://polyhaven.com/a/forrest_ground_01
+            Maps included: albedo, OpenGL normal, roughness (2K JPG).
+          - Nature tree meshes: Quaternius nature pack models mirrored in the
+            quaternius-showcase repository. The upstream pack page identifies
+            these models as CC0-1.0.
+            Source: https://quaternius.com/packs/ultimatenature.html
+            License evidence: https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md
+          EOF
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/
+          git commit -m "Import CC0 PBR ground and Quaternius tree models" || exit 0
+          git push origin HEAD:terrain3d-v1.1.0-android-test-2
