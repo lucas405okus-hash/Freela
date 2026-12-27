@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.6",
+  "Category": "Games",
+  "Description": "Freela FPS - Unreal Engine 5 prototype",
+  "Modules": [
+    { "Name": "FreelaUnreal", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
