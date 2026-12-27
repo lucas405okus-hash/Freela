@@ -157,7 +157,7 @@ func _terrain_material() -> Material:
 		var roughness_map: Texture2D = load(roughness_path) as Texture2D
 		if albedo != null and normal != null and roughness_map != null:
 			var material := StandardMaterial3D.new()
-			material.albedo_color = Color.WHITE
+			material.albedo_color = Color(0.68, 0.76, 0.53, 1.0)
 			material.albedo_texture = albedo
 			material.normal_enabled = true
 			material.normal_texture = normal
@@ -178,10 +178,10 @@ func _build_grass_detail() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for angle in [0.0, PI / 3.0, 2.0 * PI / 3.0]:
-		var left := Vector3(-0.16, 0.0, 0.0).rotated(Vector3.UP, angle)
-		var right := Vector3(0.16, 0.0, 0.0).rotated(Vector3.UP, angle)
-		var top_left := left + Vector3(0.0, 0.76, 0.0)
-		var top_right := right + Vector3(0.0, 0.76, 0.0)
+		var left := Vector3(-0.055, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var right := Vector3(0.055, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var top_left := left + Vector3(0.0, 0.34, 0.0)
+		var top_right := right + Vector3(0.0, 0.34, 0.0)
 		surface.add_vertex(left)
 		surface.add_vertex(right)
 		surface.add_vertex(top_left)
@@ -195,13 +195,13 @@ func _build_grass_detail() -> void:
 shader_type spatial;
 render_mode cull_disabled;
 void vertex() {
-	float height_factor = clamp(VERTEX.y / 0.76, 0.0, 1.0);
+	float height_factor = clamp(VERTEX.y / 0.34, 0.0, 1.0);
 	float phase = TIME * 1.45 + float(INSTANCE_ID) * 0.17 + VERTEX.z * 2.0;
-	VERTEX.x += sin(phase) * 0.055 * height_factor;
-	VERTEX.z += cos(phase * 0.83) * 0.025 * height_factor;
+	VERTEX.x += sin(phase) * 0.022 * height_factor;
+	VERTEX.z += cos(phase * 0.83) * 0.012 * height_factor;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = COLOR.rgb * vec3(0.48, 0.62, 0.34);
 	ROUGHNESS = 1.0;
 }
 """
@@ -213,7 +213,7 @@ void fragment() {
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
 	multi.mesh = blade_mesh
-	multi.instance_count = 2600
+	multi.instance_count = 1500
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81427
 	for i in range(multi.instance_count):
@@ -226,12 +226,12 @@ void fragment() {
 			multi.set_instance_transform(i, Transform3D(Basis(), Vector3(0.0, -100.0, 0.0)))
 			continue
 		var pos := Vector3(x, _terrain_height(x, z) + 0.015, z)
-		var height_scale := rng.randf_range(0.65, 1.25)
-		var width_scale := rng.randf_range(0.75, 1.2)
+		var height_scale := rng.randf_range(0.55, 1.0)
+		var width_scale := rng.randf_range(0.65, 1.0)
 		var basis := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(width_scale, height_scale, width_scale))
 		multi.set_instance_transform(i, Transform3D(basis, pos))
 		var green := rng.randf_range(0.72, 1.0)
-		multi.set_instance_color(i, Color(0.78 * green, 0.91 * green, 0.64 * green, 1.0))
+		multi.set_instance_color(i, Color(0.42 * green, 0.58 * green, 0.28 * green, 1.0))
 	var grass := MultiMeshInstance3D.new()
 	grass.name = "DenseWildGrassInstances"
 	grass.multimesh = multi
@@ -449,7 +449,7 @@ func _build_lighting() -> void:
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_sky_contribution = 0.72
+	environment.ambient_light_sky_contribution = 0.48
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.66, 0.74, 0.76)
@@ -463,7 +463,7 @@ func _build_lighting() -> void:
 	sun.name = "LateAfternoonSun"
 	sun.rotation_degrees = Vector3(-42, -32, 0)
 	sun.light_color = Color(1.0, 0.88, 0.72)
-	sun.light_energy = 1.15
+	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48.0
 	add_child(sun)
