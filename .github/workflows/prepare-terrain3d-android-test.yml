@@ -1,0 +1,81 @@
+name: Prepare Terrain3D Android test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: terrain3d-android-test
+  cancel-in-progress: false
+
+jobs:
+  prepare-addon:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download official Terrain3D binary release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/terrain3d
+          curl -fL --retry 3 \
+            https://github.com/TokisanGames/Terrain3D/releases/download/v1.1.0-stable/Terrain3D_v1.1.0-stable.zip \
+            -o /tmp/terrain3d/release.zip
+          unzip -q /tmp/terrain3d/release.zip -d /tmp/terrain3d/unpacked
+
+          PLUGIN_CFG="$(find /tmp/terrain3d/unpacked -path '*/addons/terrain_3d/plugin.cfg' -print -quit)"
+          if [ -z "$PLUGIN_CFG" ]; then
+            echo "::error::Official binary archive does not contain addons/terrain_3d/plugin.cfg"
+            exit 1
+          fi
+
+          SOURCE_ROOT="${PLUGIN_CFG%/addons/terrain_3d/plugin.cfg}"
+          mkdir -p addons
+          rm -rf addons/terrain_3d
+          cp -a "$SOURCE_ROOT/addons/terrain_3d" addons/terrain_3d
+
+          if [ -d "$SOURCE_ROOT/demo" ]; then
+            rm -rf terrain3d_demo
+            cp -a "$SOURCE_ROOT/demo" terrain3d_demo
+          fi
+
+          echo "Terrain3D addon files:"
+          find addons/terrain_3d -maxdepth 3 -type f | sort | head -100
+          echo "Android binary candidates:"
+          find addons/terrain_3d -type f | grep -Ei 'android|arm64' || true
+
+      - name: Create isolated integration branch and pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="terrain3d-v1.1.0-android-test-${GITHUB_RUN_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add addons/terrain_3d terrain3d_demo
+          if git diff --cached --quiet; then
+            echo "No addon changes to commit."
+            exit 0
+          fi
+          git commit -m "Add Terrain3D v1.1.0 for isolated Android testing"
+          git push origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "Add Terrain3D v1.1.0 for isolated Android testing" \
+            --body "## What this PR does
+          - Adds the official Terrain3D v1.1.0 binary addon and its demo scene.
+          - Keeps the existing game map and project settings unchanged.
+          - Does not enable the plugin or replace the main scene.
+
+          ## Required validation
+          Open this branch in Godot 4.8 on the target Android device, enable Terrain3D only for the test, and run terrain3d_demo/Demo.tscn. Android is documented as experimental. Merge only after the demo loads and runs successfully."
