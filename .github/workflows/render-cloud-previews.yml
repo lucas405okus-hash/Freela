@@ -13,7 +13,7 @@ on:
       - "assets/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -74,10 +74,12 @@ jobs:
               print(f"{name}: {im.width}x{im.height}, {path.stat().st_size} bytes")
           PY
 
-      - name: Upload real screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: FreelaFPS-Real-Previews
-          path: /tmp/freela-previews/*.png
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish real screenshots as GitHub release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="freela-previews-${GITHUB_RUN_ID}"
+          gh release create "$TAG" /tmp/freela-previews/*.png \
+            --title "Freela FPS real screenshots ${GITHUB_RUN_NUMBER}" \
+            --notes "Rendered by Godot 4.8 in GitHub Actions from commit ${GITHUB_SHA}."
