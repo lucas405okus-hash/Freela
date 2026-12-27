@@ -20,8 +20,8 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 - HUD com vida, pontuação, munição e botões.
 - Terreno rural 3D com relevo e colisão, textura PBR 2K no solo, estrada de terra e vegetação instanciada mais densa.
 - Árvores, arbustos, celeiro e abrigo de feno usam modelos GLB completos com materiais/texturas embutidos, licenciados CC0.
-- Quatro personagens civis GLB gerados com Ara 3D Gen, com esqueleto e animações de locomoção e uso de rifle; são carregados no lobby e nos inimigos de teste.
-- Rifle de primeira pessoa substituído por modelo GLB PBR com animações de carregador.
+- Quatro modelos civis GLB estão disponíveis para prototipagem; a qualidade, orientação e animações ainda precisam de revisão visual e otimização.
+- A arma de primeira pessoa ainda não atingiu o padrão visual desejado e permanece em revisão.
 - Áudio importado: disparo, recarga e variações de passos; áudio ambiente ainda pendente.
 - Lobby e seleção visual usam os modelos 3D importados, mas ainda precisam de refinamento visual e de animações de braços em primeira pessoa.
 - Ainda não existe multiplayer, matchmaking, contas ou servidores.
@@ -49,3 +49,12 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 6. Refinar lobby, skins, loja e, em etapa separada, desenvolver multiplayer.
 
 O jogo continua em desenvolvimento. A validação automática de importação e scripts não substitui o teste visual no aparelho Android; não há multiplayer nem build Android final.
+
+## Pipeline de produção 3D realista
+
+- Ferramenta selecionada para props estáticos: [Stable Fast 3D (SF3D)](https://github.com/Stability-AI/stable-fast-3d), com saída GLB texturizada. A licença Community permite uso comercial dentro dos limites e obrigações definidos pela Stability AI; consulte [licença](https://github.com/Stability-AI/stable-fast-3d/blob/main/LICENSE.md).
+- Gerador local: `SF3D_REPO=/caminho/stable-fast-3d bash tools/run_sf3d.sh imagem.png` (requer ambiente Python/PyTorch e acesso autorizado ao modelo no Hugging Face).
+- Hunyuan3D-2.1 foi excluído do pipeline comercial por sua licença não comercial.
+- Personagens articulados serão obtidos de fontes rigadas com licença compatível; SF3D é para objetos estáticos, não substitui rig humano nem animações.
+- Detalhes, requisitos e limites: [docs/REALISTIC_ASSET_PIPELINE.md](docs/REALISTIC_ASSET_PIPELINE.md).
+- A geração exige GPU local/externa; GitHub Actions apenas valida a importação e renderiza capturas. Nenhum novo asset gerado foi integrado ainda.
