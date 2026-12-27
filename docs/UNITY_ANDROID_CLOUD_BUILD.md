@@ -44,3 +44,15 @@ A franquia gratuita e eventuais cobranças dependem da utilização e do plano d
 - Desempenho e controles touch verificados antes de considerar a versão pronta.
 
 **Status:** branch de migração criada; conversão do jogo, integração UBA e APK ainda não concluídos.
+
+
+## Como vou inspecionar o resultado sem computador local
+
+Unity Build Automation oferece histórico detalhado de builds, logs e download dos artefatos. Para builds WebGL, a própria página de resultados permite abrir e jogar a build no navegador. Isso possibilita um ciclo de inspeção visual de uma versão web de teste, embora não seja uma transmissão ao vivo do Unity Editor.
+
+- Android: build APK + logs/artefatos; para confirmar a experiência real no telefone, é necessário executar o APK num aparelho ou serviço de device testing compatível.
+- WebGL: build de prévia para navegador, quando o projeto e os recursos suportarem WebGL; usar para verificar layout, cenário e fluxo de jogo em browser.
+- Capturas: gerar imagens dentro de uma cena/câmera de teste por script e anexar ao resultado da build, sempre identificadas como capturas automatizadas; não confundir com teste físico Android.
+- Não afirmar que estou vendo o Editor em tempo real. O que posso inspecionar remotamente são logs, artefatos e a build WebGL executável no navegador.
+
+Documentação: https://docs.unity.com/en-us/build-automation/check-build-results/overview
