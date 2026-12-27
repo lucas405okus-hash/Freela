@@ -92,7 +92,7 @@ func _build_ground() -> void:
 			vertices.append(Vector3(px, h, pz))
 			var edge: float = clampf((maxf(absf(px), absf(pz)) - 16.0) / 12.0, 0.0, 1.0)
 			var variation: float = 0.5 + 0.5 * sin(px * 0.31 + pz * 0.17)
-			colors.append(Color(0.20 + edge * 0.05 + variation * 0.035, 0.30 + variation * 0.07, 0.13 + edge * 0.025, 1.0))
+			colors.append(Color.WHITE) # PBR albedo must not be multiplied by the old green vertex tint.
 	for z in range(resolution):
 		for x in range(resolution):
 			var a := z * (resolution + 1) + x
@@ -109,10 +109,11 @@ func _build_ground() -> void:
 		surface.add_vertex(vertex_position)
 	surface.generate_normals()
 	var terrain := surface.commit()
-	terrain.surface_set_material(0, _terrain_material())
 	var terrain_visual := MeshInstance3D.new()
 	terrain_visual.name = "RollingFarmlandTerrain"
 	terrain_visual.mesh = terrain
+	terrain_visual.material_override = _terrain_material()
+	terrain_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(terrain_visual)
 	var terrain_body := StaticBody3D.new()
 	terrain_body.name = "TerrainCollision"
@@ -149,18 +150,24 @@ func _terrain_material() -> Material:
 	var normal_path := "res://assets/pbr/forest_ground/normal_gl.jpg"
 	var roughness_path := "res://assets/pbr/forest_ground/roughness.jpg"
 	if ResourceLoader.exists(albedo_path) and ResourceLoader.exists(normal_path) and ResourceLoader.exists(roughness_path):
-		var material := StandardMaterial3D.new()
-		material.albedo_texture = load(albedo_path) as Texture2D
-		material.normal_enabled = true
-		material.normal_texture = load(normal_path) as Texture2D
-		material.normal_scale = 0.72
-		material.roughness_texture = load(roughness_path) as Texture2D
-		material.roughness = 1.0
-		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		return material
-	# Fallback stays usable before the asset-import workflow completes.
+		var albedo: Texture2D = load(albedo_path) as Texture2D
+		var normal: Texture2D = load(normal_path) as Texture2D
+		var roughness_map: Texture2D = load(roughness_path) as Texture2D
+		if albedo != null and normal != null and roughness_map != null:
+			var material := StandardMaterial3D.new()
+			material.albedo_color = Color.WHITE
+			material.albedo_texture = albedo
+			material.normal_enabled = true
+			material.normal_texture = normal
+			material.normal_scale = 0.72
+			material.roughness_texture = roughness_map
+			material.roughness = 1.0
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			return material
+		push_warning("PBR ground maps exist but one or more textures failed to load.")
+	# Visible fallback: never leave the play area without an opaque ground material.
 	var fallback := StandardMaterial3D.new()
-	fallback.albedo_color = Color(0.30, 0.34, 0.22)
+	fallback.albedo_color = Color(0.31, 0.35, 0.23, 1.0)
 	fallback.roughness = 1.0
 	return fallback
 
