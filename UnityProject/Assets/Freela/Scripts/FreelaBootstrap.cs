@@ -196,12 +196,12 @@ namespace Freela
             scaler.matchWidthOrHeight = 0.5f;
             if (FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             CreateText(canvas.transform, "FREELA FPS  |  TREINO", 26, new Vector2(0.02f, 0.95f), new Vector2(0.35f, 0.99f), TextAnchor.MiddleLeft);
-            CreateText(canvas.transform, "VIDA  100     MUNIÇÃO  30 / 120", 24, new Vector2(0.34f, 0.02f), new Vector2(0.68f, 0.08f), TextAnchor.MiddleCenter);
+            FpsPlayerController.HudText = CreateText(canvas.transform, "VIDA  100     MUNIÇÃO  30 / 120", 24, new Vector2(0.34f, 0.02f), new Vector2(0.68f, 0.08f), TextAnchor.MiddleCenter);
             CreatePanel(canvas.transform, "Move_Joystick", new Vector2(0.03f, 0.08f), new Vector2(0.23f, 0.38f), new Color(1, 1, 1, 0.12f)).AddComponent<VirtualJoystick>();
             var look = CreatePanel(canvas.transform, "Look_Area", new Vector2(0.52f, 0.12f), new Vector2(0.97f, 0.90f), new Color(1, 1, 1, 0.015f));
             look.AddComponent<LookPad>();
-            CreateHoldButton(canvas.transform, "DISPARAR", new Vector2(0.83f, 0.08f), new Vector2(0.96f, 0.25f), true);
-            CreateHoldButton(canvas.transform, "MIRAR", new Vector2(0.70f, 0.08f), new Vector2(0.81f, 0.20f), false);
+            CreateHoldButton(canvas.transform, "DISPARAR", new Vector2(0.83f, 0.08f), new Vector2(0.96f, 0.25f), true, false);
+            CreateHoldButton(canvas.transform, "MIRAR", new Vector2(0.70f, 0.08f), new Vector2(0.81f, 0.20f), false, true);
             CreateButton(canvas.transform, "PULAR", new Vector2(0.58f, 0.08f), new Vector2(0.68f, 0.20f), () => FpsPlayerController.JumpRequested = true);
             CreateButton(canvas.transform, "RECARREGAR", new Vector2(0.84f, 0.29f), new Vector2(0.96f, 0.39f), () => FpsPlayerController.ReloadRequested = true);
         }
@@ -215,7 +215,7 @@ namespace Freela
             return go;
         }
 
-        private void CreateText(Transform parent, string value, int size, Vector2 min, Vector2 max, TextAnchor anchor)
+        private Text CreateText(Transform parent, string value, int size, Vector2 min, Vector2 max, TextAnchor anchor)
         {
             var go = new GameObject("HUD_" + value, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
@@ -232,10 +232,10 @@ namespace Freela
             var text = textGo.GetComponent<Text>(); text.text = label; text.font = Resources.GetBuiltinResource<Font>("Arial.ttf"); text.fontSize = 18; text.color = Color.white; text.alignment = TextAnchor.MiddleCenter; text.fontStyle = FontStyle.Bold;
         }
 
-        private void CreateHoldButton(Transform parent, string label, Vector2 min, Vector2 max, bool fire)
+        private void CreateHoldButton(Transform parent, string label, Vector2 min, Vector2 max, bool fire, bool aim)
         {
             var go = CreatePanel(parent, "Hold_" + label, min, max, new Color(0.45f, 0.13f, 0.08f, 0.72f));
-            var hold = go.AddComponent<HoldActionButton>(); hold.fire = fire;
+            var hold = go.AddComponent<HoldActionButton>(); hold.fire = fire; hold.aim = aim;
             var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text)); textGo.transform.SetParent(go.transform, false);
             var rect = textGo.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
             var text = textGo.GetComponent<Text>(); text.text = label; text.font = Resources.GetBuiltinResource<Font>("Arial.ttf"); text.fontSize = 18; text.color = Color.white; text.alignment = TextAnchor.MiddleCenter; text.fontStyle = FontStyle.Bold;
@@ -312,6 +312,8 @@ namespace Freela
             if (look.sqrMagnitude < 0.001f && Mouse.current != null && Mouse.current.rightButton.isPressed)
                 look = Mouse.current.delta.ReadValue() * 0.12f;
             transform.Rotate(Vector3.up, look.x * 0.12f, Space.World);
+            var playerCamera = view.GetComponent<Camera>();
+            if (playerCamera != null) playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, AimHeld ? 54f : 78f, dt * 13f);
             pitch = Mathf.Clamp(pitch - look.y * 0.12f, -82f, 82f);
             view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             Vector3 direction = transform.right * move.x + transform.forward * move.y;
@@ -324,14 +326,23 @@ namespace Freela
             Vector3 velocity = direction * speed; velocity.y = verticalVelocity;
             body.Move(velocity * dt);
             fireCooldown -= dt;
-            if ((FireHeld || (Mouse.current != null && Mouse.current.leftButton.isPressed)) && fireCooldown <= 0f)
+            if ((FireHeld || (Mouse.current != null && Mouse.current.leftButton.isPressed)) && fireCooldown <= 0f && magazine > 0)
             {
                 fireCooldown = 0.12f;
-                Debug.DrawRay(view.position, view.forward * 80f, Color.red, 0.08f);
+                magazine--;
                 if (Physics.Raycast(view.position, view.forward, out RaycastHit hit, 80f))
-                    Debug.Log("Hit: " + hit.collider.name);
+                    Debug.Log("Shot hit: " + hit.collider.name);
+                UpdateAmmoHud();
             }
-            if (ReloadRequested) { Debug.Log("Reload requested"); ReloadRequested = false; }
+            if (ReloadRequested)
+            {
+                int needed = 30 - magazine;
+                int loaded = Mathf.Min(needed, reserveAmmo);
+                magazine += loaded;
+                reserveAmmo -= loaded;
+                ReloadRequested = false;
+                UpdateAmmoHud();
+            }
         }
     }
 
