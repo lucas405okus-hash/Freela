@@ -271,7 +271,10 @@ namespace Freela
 
         private async Task LoadModel(string relativePath, Transform parent, Vector3 position, Vector3 scale, Vector3 rotation)
         {
-            string path = Application.streamingAssetsPath.TrimEnd('/', '\\\\') + "/" + relativePath;
+            string path = Path.Combine(Application.streamingAssetsPath, relativePath).Replace("\\\\", "/");
+#if UNITY_EDITOR || UNITY_STANDALONE
+            path = new Uri(Path.GetFullPath(path)).AbsoluteUri;
+#endif
             var gltf = new GltfImport();
             // GLTFast resolves StreamingAssets URLs through UnityWebRequest, including Android APK and WebGL.
             bool loaded = await gltf.Load(path);
