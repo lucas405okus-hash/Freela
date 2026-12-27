@@ -55,7 +55,6 @@ jobs:
           - Reload handling: LFA, Equipment Clicks III, CC0.
             Original source: https://opengameart.org/content/equipment-clicks-iii
             File mirrored from: https://github.com/DeathByDenim/openspades-free-pak
-          - Countryside ambience: SFXMint Meadow Ambience 05, CC0 1.0, a prepared loop of wind, insects and birds: https://sfxmint.com/sounds/meadow-ambience
           - Opus recordings were transcoded to Ogg Vorbis for Godot compatibility; audio content was not edited.
           EOF
           find assets/audio -type f -maxdepth 3 -printf '%p %s bytes\n'
