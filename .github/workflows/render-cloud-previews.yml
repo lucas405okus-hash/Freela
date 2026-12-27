@@ -50,19 +50,19 @@ jobs:
       - name: Capture lobby
         run: |
           mkdir -p /tmp/freela-previews
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/lobby.png 120
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/lobby.png 30
 
       - name: Capture actual gameplay
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 150
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
 
       - name: Capture civilian character models
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_characters.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/characters.png 120
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_characters.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/characters.png 30
 
       - name: Capture imported rifle
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/rifle.png 120
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/rifle.png 30
 
       - name: Verify rendered images
         run: |
