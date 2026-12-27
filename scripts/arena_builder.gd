@@ -17,6 +17,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_dirt_track()
 	_build_map_edges()
+	_build_distant_hills()
 	_build_center_structures()
 	_build_natural_cover()
 	_build_bushes()
@@ -154,6 +155,36 @@ func _build_map_edges() -> void:
 		_tree(Vector3(25, 0, float(z)), 1.05)
 	for p in [Vector3(-22, 0.6, -15), Vector3(22, 0.7, -15), Vector3(-22, 0.7, 15), Vector3(22, 0.6, 15)]:
 		_rock(p, Vector3(3.0, 1.4, 2.2))
+
+func _build_distant_hills() -> void:
+	# Soft, layered silhouettes make the small playable field feel part of a larger countryside.
+	var hill_materials: Array[StandardMaterial3D] = [
+		_mat(Color(0.25, 0.34, 0.22), 1.0),
+		_mat(Color(0.30, 0.38, 0.25), 1.0),
+		_mat(Color(0.34, 0.40, 0.29), 1.0)
+	]
+	var hill_specs: Array[Vector4] = [
+		Vector4(-34.0, -24.0, 13.0, 7.0),
+		Vector4(-17.0, -35.0, 17.0, 9.0),
+		Vector4(8.0, -37.0, 19.0, 10.0),
+		Vector4(32.0, -27.0, 15.0, 8.0),
+		Vector4(-36.0, 4.0, 17.0, 9.0),
+		Vector4(37.0, 8.0, 18.0, 9.0),
+		Vector4(-29.0, 34.0, 15.0, 8.0),
+		Vector4(20.0, 36.0, 18.0, 9.0)
+	]
+	for i in range(hill_specs.size()):
+		var spec: Vector4 = hill_specs[i]
+		var hill_mesh := SphereMesh.new()
+		hill_mesh.radius = 1.0
+		hill_mesh.height = 2.0
+		var hill := MeshInstance3D.new()
+		hill.name = "DistantCountrysideHill"
+		hill.mesh = hill_mesh
+		hill.position = Vector3(spec.x, -1.0, spec.y)
+		hill.scale = Vector3(spec.z, spec.w, spec.z * 0.72)
+		hill.material_override = hill_materials[i % hill_materials.size()]
+		add_child(hill)
 
 func _build_center_structures() -> void:
 	# Small farm shed, not an urban building.
