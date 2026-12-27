@@ -207,6 +207,12 @@ func _build_grass_detail() -> void:
 	for i in range(multi.instance_count):
 		var x := rng.randf_range(-25.0, 25.0)
 		var z := rng.randf_range(-25.0, 25.0)
+		var near_barn := Vector2(x + 13.0, z + 8.0).length() < 7.0
+		var near_hay_barn := Vector2(x - 13.0, z - 8.0).length() < 5.5
+		var road_center_z := -0.34 * x - 2.5
+		if near_barn or near_hay_barn or absf(z - road_center_z) < 2.4:
+			multi.set_instance_transform(i, Transform3D(Basis(), Vector3(0.0, -100.0, 0.0)))
+			continue
 		var pos := Vector3(x, _terrain_height(x, z) + 0.015, z)
 		var height_scale := rng.randf_range(0.65, 1.25)
 		var width_scale := rng.randf_range(0.75, 1.2)
