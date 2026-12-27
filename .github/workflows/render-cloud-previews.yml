@@ -6,7 +6,6 @@ on:
     branches:
       - godot-cloud-build
       - third-person-rebuild
-      - terrain3d-map-lab
     paths:
       - ".github/workflows/render-cloud-previews.yml"
       - "scripts/**"
