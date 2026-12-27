@@ -1,0 +1,64 @@
+name: Import licensed FPS sound effects
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - ".github/workflows/import-licensed-audio.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-v1.1.0-android-test-2
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install audio converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download CC0 footsteps and firearm recordings
+        run: |
+          mkdir -p assets/audio/footsteps assets/audio/weapons
+          base="https://raw.githubusercontent.com/lavenderdotpet/CC0-Public-Domain-Sounds/f2b6264f9ab89fabc266914c3654685d68c5a39b/kenney_rpgaudio/Audio"
+          for id in 00 02 04 06; do
+            curl -fL "$base/footstep${id}.ogg" -o "assets/audio/footsteps/step_${id}.ogg"
+          done
+          weapons="https://raw.githubusercontent.com/DeathByDenim/openspades-free-pak/main/Sounds/Weapons/SMG"
+          curl -fL "$weapons/FireStereo.opus" -o /tmp/rifle_fire.opus
+          curl -fL "$weapons/FireFar.opus" -o /tmp/rifle_far.opus
+          curl -fL "$weapons/Reload.opus" -o /tmp/rifle_reload.opus
+          ffmpeg -y -i /tmp/rifle_fire.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_fire.ogg
+          ffmpeg -y -i /tmp/rifle_far.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_far.ogg
+          ffmpeg -y -i /tmp/rifle_reload.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_reload.ogg
+          cat > assets/audio/ASSET_LICENSES.md <<'EOF'
+          # FPS audio assets
+          - Footsteps: Kenney, RPG Audio, CC0 1.0. Source pack: https://kenney.nl/assets/rpg-audio
+            Files: footstep00.ogg, footstep02.ogg, footstep04.ogg, footstep06.ogg.
+            Mirror used for direct downloads: https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds
+          - Rifle firing (AR-15/D_24P) and distant firing (AK-47/C_28P): Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney, The Free Firearm Sound Library, CC0.
+            Original source: https://opengameart.org/content/the-free-firearm-sound-library
+            Files mirrored from: https://github.com/DeathByDenim/openspades-free-pak
+          - Reload handling: LFA, Equipment Clicks III, CC0.
+            Original source: https://opengameart.org/content/equipment-clicks-iii
+            File mirrored from: https://github.com/DeathByDenim/openspades-free-pak
+          - Opus recordings were transcoded to Ogg Vorbis for Godot compatibility; audio content was not edited.
+          EOF
+          find assets/audio -type f -maxdepth 3 -printf '%p %s bytes\n'
+
+      - name: Commit audio assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/audio
+          git commit -m "Add CC0 rifle and footstep audio assets" || exit 0
+          git push origin HEAD:terrain3d-v1.1.0-android-test-2
