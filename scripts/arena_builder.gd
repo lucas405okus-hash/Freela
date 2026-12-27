@@ -281,7 +281,7 @@ func _build_center_structures() -> void:
 		Vector3(13, 0, 8),
 		4.8,
 		deg_to_rad(90.0),
-		Vector3(8.0, 4.5, 8.0)
+		Vector3.ZERO
 	)
 	if not shelter_loaded:
 		_static_box("ShelterRoof", Vector3(7, 0.35, 5), Vector3(13, 3.1, 8), roof_mat)
@@ -312,15 +312,16 @@ func _spawn_imported_structure(path: String, node_name: String, pos: Vector3, mo
 		(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(instance)
 
-	var body := StaticBody3D.new()
-	body.name = node_name + "Collision"
-	body.position = Vector3(pos.x, ground_y + collision_size.y * 0.5, pos.z)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = collision_size
-	shape.shape = box
-	body.add_child(shape)
-	add_child(body)
+	if collision_size != Vector3.ZERO:
+		var body := StaticBody3D.new()
+		body.name = node_name + "Collision"
+		body.position = Vector3(pos.x, ground_y + collision_size.y * 0.5, pos.z)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = collision_size
+		shape.shape = box
+		body.add_child(shape)
+		add_child(body)
 	return true
 
 func _model_bottom_offset(root: Node) -> float:
