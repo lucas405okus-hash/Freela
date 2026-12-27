@@ -63,13 +63,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 	var screen_size := get_viewport().get_visible_rect().size
 	if event.pressed:
-		if event.position.x < screen_size.x * 0.45 and move_touch_index == -1:
-			move_touch_index = event.index
-			move_touch_start = event.position
-			touch_move = Vector2.ZERO
-		elif event.position.y > screen_size.y * 0.78:
-			touch_jump_requested = true
-		elif look_touch_index == -1:
+		# The visible D-pad owns movement. Touches on the right half control camera aim.
+		if event.position.x >= screen_size.x * 0.43 and look_touch_index == -1:
 			look_touch_index = event.index
 			look_touch_start = event.position
 			look_touch_moved = false
