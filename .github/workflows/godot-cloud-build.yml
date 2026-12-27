@@ -41,17 +41,22 @@ jobs:
         with:
           version: 4.8.0
           use-dotnet: false
+          include-templates: true
 
-      - name: Install Android build tools
-        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
-        uses: android-actions/setup-android@v3
-
-      - name: Install Java and Android SDK packages
+      - name: Install Java
         if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Install Android SDK packages
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Prepare Android SDK and debug signing key
         if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
