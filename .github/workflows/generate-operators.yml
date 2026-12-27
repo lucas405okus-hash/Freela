@@ -1,4 +1,4 @@
-name: Generate Civilian Characters
+name: Generate and integrate 3D PMC operator
 
 on:
   workflow_dispatch:
@@ -8,29 +8,34 @@ on:
         required: true
         default: medium
         type: choice
-        options:
-          - low
-          - medium
-          - high
+        options: [low, medium, high]
   push:
+    branches: [third-person-rebuild]
     paths:
-      - "assets/characters/*.json"
+      - "assets/characters/frontline_operator.json"
       - ".github/workflows/generate-operators.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: generate-pmc-operator
+  cancel-in-progress: false
 
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       ARA3D_VERSION: "0.19.0"
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
       DO_NOT_TRACK: "1"
     steps:
-      - name: Checkout project
+      - name: Checkout active reconstruction branch
         uses: actions/checkout@v4
+        with:
+          ref: third-person-rebuild
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -43,20 +48,38 @@ jobs:
           path: .ara3d-cache
           key: ara3d-data-${{ env.ARA3D_VERSION }}
 
-      - name: Generate civilian GLB for Godot
+      - name: Generate rigged soldier with rifle and combat animations
         run: |
-          mkdir -p build/characters
+          mkdir -p build/characters assets/characters/generated
           npx --yes "ara3d@${ARA3D_VERSION}" export \
             --params assets/characters/frontline_operator.json \
             --detail "${{ inputs.detail || 'medium' }}" \
-            --animations locomotion \
+            --animations locomotion,shooter,jump \
+            --weapon rifle \
+            --carry backpack \
             --formats glb \
             --out build/characters
+          MODEL="$(find build/characters -type f -name '*.glb' | head -n 1)"
+          test -n "$MODEL"
+          cp "$MODEL" assets/characters/generated/frontline_operator.glb
+          ls -lh assets/characters/generated/frontline_operator.glb
 
-      - name: Upload generated GLB
+      - name: Commit generated PMC model into the game
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/generated/frontline_operator.glb
+          if git diff --cached --quiet; then
+            echo "No model changes to commit."
+          else
+            git commit -m "Add generated rigged PMC operator with rifle animations"
+            git push origin HEAD:third-person-rebuild
+          fi
+
+      - name: Upload model as a backup artifact
         uses: actions/upload-artifact@v4
         with:
-          name: civilian-character-godot
-          path: build/characters/**/*.glb
+          name: frontline-pmc-operator-glb
+          path: assets/characters/generated/frontline_operator.glb
           if-no-files-found: error
           retention-days: 30
