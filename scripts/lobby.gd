@@ -15,7 +15,7 @@ var skin_colors: Array[Color] = [
 	Color(0.38, 0.19, 0.12),
 	Color(0.20, 0.20, 0.22)
 ]
-var skin_names := ["CASUAL", "STREET", "CAMPO", "ESPORTIVO"]
+var skin_names := ["GAMER", "DJ", "FOTÓGRAFO", "RESORT"]
 
 func _ready() -> void:
 	_build_interface()
@@ -92,10 +92,10 @@ func _build_interface() -> void:
 	operator_label.add_theme_font_size_override("font_size", 17)
 	operator_label.add_theme_color_override("font_color", Color(0.83, 0.88, 0.83))
 	left_col.add_child(operator_label)
-	_add_button(left_col, "VISUAL 01  •  CASUAL", func(): _apply_skin(0))
-	_add_button(left_col, "VISUAL 02  •  STREET", func(): _apply_skin(1))
-	_add_button(left_col, "VISUAL 03  •  CAMPO", func(): _apply_skin(2))
-	_add_button(left_col, "VISUAL 04  •  ESPORTIVO", func(): _apply_skin(3))
+	_add_button(left_col, "VISUAL 01  •  GAMER", func(): _apply_skin(0))
+	_add_button(left_col, "VISUAL 02  •  DJ", func(): _apply_skin(1))
+	_add_button(left_col, "VISUAL 03  •  FOTÓGRAFO", func(): _apply_skin(2))
+	_add_button(left_col, "VISUAL 04  •  RESORT", func(): _apply_skin(3))
 	var left_space := Control.new()
 	left_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_col.add_child(left_space)
