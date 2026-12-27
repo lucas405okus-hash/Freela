@@ -4,19 +4,28 @@
 
 **Terrain3D — Tokisan Games**  
 Repositório: https://github.com/TokisanGames/Terrain3D  
-Licença declarada: MIT.
+Licença declarada: MIT.  
+Versão avaliada: **v1.1.0-stable**.
 
-O Terrain3D é um addon de terreno editável para Godot 4, com sculpting, pintura de até 32 texturas, níveis de detalhe e instanciamento de vegetação. É uma opção adequada para a etapa de autoria de mapas maiores.
+O Terrain3D é um addon de terreno editável para Godot, com escultura, pintura de materiais, níveis de detalhe e instanciamento de vegetação. É uma boa ferramenta para construir mapas naturais maiores com relevo real.
 
-## Por que o binário do addon não foi embutido ainda
+## Compatibilidade confirmada para este projeto
 
-O projeto atual usa o renderizador `gl_compatibility` e tem como alvo Android. O Terrain3D é uma GDExtension em C++, portanto precisa de binários compilados para a versão exata do Godot e para cada plataforma. O release estável v1.1.0 declara suporte a Godot 4.5–4.8+, inclui correções para Compatibility e lista Android/mobile como experimental. A documentação lista Compatibility/OpenGLES3 entre os renderizadores suportados, mas alerta que dispositivos móveis podem ter limitações com texture arrays e formatos de textura.
+O usuário confirmou que utiliza **Godot 4.8**. O release oficial Terrain3D v1.1.0 declara suporte a Godot 4.5–4.8+ e inclui melhorias para Compatibility e plataformas móveis.
 
-O arquivo `project.godot` deste projeto não fixa a versão exata do editor. Embutir um binário sem essa confirmação poderia impedir o projeto de abrir no celular. Por isso, não declarar o addon como instalado nem substituir a cena funcional por uma dependência ainda não validada.
+O projeto usa `gl_compatibility` e tem como alvo Android. A documentação oficial ainda classifica Android/mobile como experimental e alerta para limitações de desempenho, texture arrays e formatos de textura. Portanto, compatibilidade com a versão do editor está confirmada, mas funcionamento no aparelho Android ainda precisa de teste real.
 
-## Implementação atual
+## Decisão de integração
 
-Enquanto essa compatibilidade não é confirmada, `scripts/arena_builder.gd` usa recursos nativos do Godot:
+- Godot 4.8: compatível com Terrain3D v1.1.0.
+- Renderer Compatibility: listado como suportado.
+- Android: experimental; não prometer desempenho nem funcionamento sem teste no dispositivo.
+- Não ativar nem substituir o mapa funcional antes de testar a extensão nativa no aparelho.
+- O pacote oficial de release tem cerca de 45,7 MB. O binário precisa incluir a plataforma/arquitetura correta; não basta copiar apenas os scripts do addon.
+
+## Implementação atual preservada
+
+Enquanto a extensão não for validada no Android, `scripts/arena_builder.gd` continua usando recursos nativos do Godot:
 - malha de terreno subdividida com relevo procedural;
 - normais geradas para iluminação;
 - colisão de terreno;
@@ -24,11 +33,18 @@ Enquanto essa compatibilidade não é confirmada, `scripts/arena_builder.gd` usa
 - vegetação instanciada para reduzir draw calls;
 - posicionamento de árvores, pedras, fardos e marcadores ajustado à altura do terreno.
 
-## Próxima etapa de integração
+## Próximo procedimento
 
-Antes de instalar o binário do Terrain3D v1.1.0, confirmar que o editor é Godot 4.5–4.8+ e testar a demo oficial no mesmo aparelho Android e renderer. A versão do Godot não está declarada em `project.godot`; portanto o addon não deve ser ativado até essa confirmação. Se não houver build compatível, manter o terreno nativo e importar heightmaps/meshes compatíveis sem adicionar dependência nativa.
+1. Baixar o pacote oficial v1.1.0-stable.
+2. Conferir se contém binário GDExtension para Android arm64 e a versão correta do Godot.
+3. Integrar o addon sem remover o terreno atual.
+4. Criar uma cena de teste separada e abrir no Godot 4.8 no aparelho.
+5. Só depois de validar, decidir se o mapa principal migra para Terrain3D.
 
-Referências oficiais:
+Se o pacote não trouxer binário Android adequado, manter o mapa atual e usar Terrain3D apenas no desktop/editor ou procurar uma alternativa sem extensão nativa.
+
+## Referências oficiais
+
 - Release v1.1.0: https://github.com/TokisanGames/Terrain3D/releases/tag/v1.1.0-stable
 - Plataformas: https://terrain3d.readthedocs.io/en/1.1/docs/platforms.html
 - Instalação: https://terrain3d.readthedocs.io/en/1.1/docs/installation.html
