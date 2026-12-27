@@ -24,6 +24,7 @@ var muzzle_light: OmniLight3D
 var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: float = 0.0
 var weapon_root: Node3D
+var weapon_animation_player: AnimationPlayer
 var footstep_audio: AudioStreamPlayer
 var shot_audio: AudioStreamPlayer
 var reload_audio: AudioStreamPlayer
@@ -170,36 +171,52 @@ func reload_weapon() -> void:
 	reserve_ammo -= loaded
 	if is_instance_valid(reload_audio) and reload_audio.stream != null:
 		reload_audio.play()
+	_play_weapon_clip("magazine-open")
+	await get_tree().create_timer(0.22).timeout
+	_play_weapon_clip("magazine-close")
 	print("Munição: ", ammo, " / ", reserve_ammo)
 
 func _build_first_person_weapon() -> void:
 	weapon_root = Node3D.new()
 	weapon_root.name = "FirstPersonRifle"
-	weapon_root.position = Vector3(0.28, -0.25, -0.48)
+	weapon_root.position = Vector3(0.28, -0.15, -0.48)
+	weapon_root.rotation.y = PI
 	camera.add_child(weapon_root)
-	var body_mat := _weapon_material(Color(0.055, 0.07, 0.075), 0.42, 0.65)
-	var grip_mat := _weapon_material(Color(0.10, 0.12, 0.11), 0.88)
-	var metal_mat := _weapon_material(Color(0.23, 0.27, 0.27), 0.3, 0.8)
-	_weapon_box("Receiver", Vector3(0.16, 0.16, 0.52), Vector3(0, 0, 0), body_mat)
-	_weapon_box("Handguard", Vector3(0.13, 0.13, 0.38), Vector3(0, 0.015, -0.39), grip_mat)
-	_weapon_box("Barrel", Vector3(0.055, 0.055, 0.48), Vector3(0, 0.025, -0.79), metal_mat)
-	_weapon_box("Stock", Vector3(0.12, 0.13, 0.3), Vector3(0, 0.015, 0.38), grip_mat)
-	_weapon_box("Magazine", Vector3(0.105, 0.25, 0.15), Vector3(0, -0.18, -0.08), body_mat)
-	_weapon_box("Sight", Vector3(0.07, 0.065, 0.1), Vector3(0, 0.105, -0.2), metal_mat)
-	_weapon_box("FrontSight", Vector3(0.035, 0.08, 0.04), Vector3(0, 0.1, -0.72), metal_mat)
+
+	var rifle_scene := load("res://assets/weapons/first_person_rifle.glb") as PackedScene
+	if rifle_scene != null:
+		var rifle := rifle_scene.instantiate() as Node3D
+		if rifle != null:
+			rifle.name = "ImportedPBRRifle"
+			weapon_root.add_child(rifle)
+			weapon_animation_player = _find_weapon_animation_player(rifle)
+	else:
+		# Temporary fallback only until the CC0 GLB import workflow finishes.
+		var body_mat := _weapon_material(Color(0.055, 0.07, 0.075), 0.42, 0.65)
+		var grip_mat := _weapon_material(Color(0.10, 0.12, 0.11), 0.88)
+		var metal_mat := _weapon_material(Color(0.23, 0.27, 0.27), 0.3, 0.8)
+		_weapon_box("Receiver", Vector3(0.16, 0.16, 0.52), Vector3(0, 0, 0), body_mat)
+		_weapon_box("Handguard", Vector3(0.13, 0.13, 0.38), Vector3(0, 0.015, -0.39), grip_mat)
+		_weapon_box("Barrel", Vector3(0.055, 0.055, 0.48), Vector3(0, 0.025, -0.79), metal_mat)
+		_weapon_box("Stock", Vector3(0.12, 0.13, 0.3), Vector3(0, 0.015, 0.38), grip_mat)
+		_weapon_box("Magazine", Vector3(0.105, 0.25, 0.15), Vector3(0, -0.18, -0.08), body_mat)
+		_weapon_box("Sight", Vector3(0.07, 0.065, 0.1), Vector3(0, 0.105, -0.2), metal_mat)
+		_weapon_box("FrontSight", Vector3(0.035, 0.08, 0.04), Vector3(0, 0.1, -0.72), metal_mat)
+
 	muzzle_light = OmniLight3D.new()
-	muzzle_light.position = Vector3(0, 0.025, -1.05)
+	muzzle_light.position = Vector3(0, 0.15, -0.54)
 	muzzle_light.light_color = Color(1.0, 0.58, 0.19)
 	muzzle_light.omni_range = 3.5
 	muzzle_light.light_energy = 0.0
 	weapon_root.add_child(muzzle_light)
+
 	muzzle_flash = MeshInstance3D.new()
 	muzzle_flash.name = "MuzzleFlash"
 	var flash_mesh := SphereMesh.new()
 	flash_mesh.radius = 0.075
 	flash_mesh.height = 0.19
 	muzzle_flash.mesh = flash_mesh
-	muzzle_flash.position = Vector3(0, 0.025, -1.05)
+	muzzle_flash.position = Vector3(0, 0.15, -0.54)
 	var flash_material := StandardMaterial3D.new()
 	flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flash_material.albedo_color = Color(1.0, 0.55, 0.12)
@@ -209,6 +226,23 @@ func _build_first_person_weapon() -> void:
 	muzzle_flash.material_override = flash_material
 	muzzle_flash.visible = false
 	weapon_root.add_child(muzzle_flash)
+
+func _find_weapon_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_weapon_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _play_weapon_clip(fragment: String) -> void:
+	if weapon_animation_player == null:
+		return
+	for clip in weapon_animation_player.get_animation_list():
+		if String(clip).to_lower().contains(fragment.to_lower()):
+			weapon_animation_player.play(clip)
+			return
 
 func _weapon_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
