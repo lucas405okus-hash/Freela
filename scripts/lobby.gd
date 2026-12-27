@@ -64,29 +64,29 @@ func _build_3d_world() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.62, 0.68, 0.72)
-	environment.ambient_light_energy = 0.75
+	environment.ambient_light_energy = 0.62
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.0
+	environment.tonemap_exposure = 0.88
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	stage.add_child(world_environment)
 
 	camera = Camera3D.new()
-	camera.position = Vector3(0.0, 3.0, 11.5)
+	camera.position = Vector3(0.0, 2.55, 8.2)
 	camera.fov = 43.0
 	camera.current = true
 	stage.add_child(camera)
-	camera.look_at(Vector3(0.0, 1.35, -1.5), Vector3.UP)
+	camera.look_at(Vector3(0.0, 1.15, -1.2), Vector3.UP)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
-	sun.light_energy = 1.35
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	stage.add_child(sun)
 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(3.5, 4.0, 5.0)
-	fill.light_energy = 1.5
+	fill.light_energy = 0.85
 	fill.omni_range = 13.0
 	stage.add_child(fill)
 
@@ -101,6 +101,7 @@ func _build_3d_world() -> void:
 	var normal_map := load("res://assets/pbr/forest_ground/normal_gl.jpg") as Texture2D
 	var roughness_map := load("res://assets/pbr/forest_ground/roughness.jpg") as Texture2D
 	if albedo != null:
+		ground_material.albedo_color = Color(0.66, 0.74, 0.52, 1.0)
 		ground_material.albedo_texture = albedo
 	ground_material.uv1_scale = Vector3(12.0, 12.0, 1.0)
 	if normal_map != null:
