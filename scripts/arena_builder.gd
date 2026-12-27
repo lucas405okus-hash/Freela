@@ -370,7 +370,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 			return
 
 	pos.y = _terrain_height(pos.x, pos.z)
-		var trunk := CylinderMesh.new()
+	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.13 * scale_factor
 	trunk.bottom_radius = 0.31 * scale_factor
 	trunk.height = 3.35 * scale_factor
