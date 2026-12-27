@@ -309,7 +309,7 @@ func _spawn_imported_structure(path: String, node_name: String, pos: Vector3, mo
 	instance.position = Vector3(pos.x, ground_y - bottom_offset * model_scale, pos.z)
 	instance.rotation.y = yaw
 	for visual in instance.find_children("*", "GeometryInstance3D", true, false):
-		(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(instance)
 
 	var body := StaticBody3D.new()
@@ -469,8 +469,9 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 			tree_instance.scale = Vector3.ONE * model_scale
 			tree_instance.position = Vector3(pos.x, ground_y - _model_bottom_offset(tree_instance) * model_scale, pos.z)
 			tree_instance.rotation.y = rng.randf_range(0.0, TAU)
+			var tree_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if rng.randf() < 0.35 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			for visual in tree_instance.find_children("*", "GeometryInstance3D", true, false):
-				(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				(visual as GeometryInstance3D).cast_shadow = tree_shadow
 			add_child(tree_instance)
 			var body := StaticBody3D.new()
 			body.position = Vector3(pos.x, ground_y + 2.5 * scale_factor, pos.z)
