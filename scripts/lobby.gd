@@ -7,6 +7,7 @@ var weapon_label: Label
 var status_label: Label
 var stage: Node3D
 var operator_model: Node3D
+var animation_player: AnimationPlayer
 
 var skin_colors: Array[Color] = [
 	Color(0.16, 0.25, 0.19),
@@ -14,7 +15,7 @@ var skin_colors: Array[Color] = [
 	Color(0.38, 0.19, 0.12),
 	Color(0.20, 0.20, 0.22)
 ]
-var skin_names := ["FORÇA TÁTICA", "UNIDADE AZUL", "DESERTO", "OPERAÇÃO NOTURNA"]
+var skin_names := ["CASUAL", "STREET", "CAMPO", "ESPORTIVO"]
 
 func _ready() -> void:
 	_build_interface()
@@ -23,7 +24,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if is_instance_valid(operator_model):
-		operator_model.rotate_y(delta * 0.28)
+		operator_model.rotate_y(delta * 0.18)
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -91,10 +92,10 @@ func _build_interface() -> void:
 	operator_label.add_theme_font_size_override("font_size", 17)
 	operator_label.add_theme_color_override("font_color", Color(0.83, 0.88, 0.83))
 	left_col.add_child(operator_label)
-	_add_button(left_col, "SKIN 01  •  TÁTICA", func(): _apply_skin(0))
-	_add_button(left_col, "SKIN 02  •  AZUL", func(): _apply_skin(1))
-	_add_button(left_col, "SKIN 03  •  DESERTO", func(): _apply_skin(2))
-	_add_button(left_col, "SKIN 04  •  NOTURNA", func(): _apply_skin(3))
+	_add_button(left_col, "VISUAL 01  •  CASUAL", func(): _apply_skin(0))
+	_add_button(left_col, "VISUAL 02  •  STREET", func(): _apply_skin(1))
+	_add_button(left_col, "VISUAL 03  •  CAMPO", func(): _apply_skin(2))
+	_add_button(left_col, "VISUAL 04  •  ESPORTIVO", func(): _apply_skin(3))
 	var left_space := Control.new()
 	left_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_col.add_child(left_space)
@@ -206,64 +207,82 @@ func _build_character_preview() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.025, 0.045, 0.052)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.45, 0.52, 0.5)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_color = Color(0.62, 0.66, 0.62)
+	environment.ambient_light_energy = 0.9
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	stage.add_child(world_environment)
+
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.45, 4.4)
+	camera.position = Vector3(0, 1.15, 4.7)
 	camera.current = true
 	stage.add_child(camera)
-	camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
-	operator_model = Node3D.new()
-	stage.add_child(operator_model)
+	camera.look_at(Vector3(0, 0.95, 0), Vector3.UP)
+
 	var platform_mesh := CylinderMesh.new()
-	platform_mesh.top_radius = 1.15
-	platform_mesh.bottom_radius = 1.15
-	platform_mesh.height = 0.12
+	platform_mesh.top_radius = 1.05
+	platform_mesh.bottom_radius = 1.05
+	platform_mesh.height = 0.10
 	var platform := MeshInstance3D.new()
 	platform.mesh = platform_mesh
-	platform.position = Vector3(0, -0.12, 0)
-	platform.material_override = _new_material(Color(0.08, 0.12, 0.13))
+	platform.position = Vector3(0, -0.06, 0)
+	platform.material_override = _new_material(Color(0.10, 0.13, 0.12))
 	stage.add_child(platform)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-28, -25, 0)
-	light.light_energy = 1.5
-	stage.add_child(light)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-28, -25, 0)
+	key_light.light_energy = 1.7
+	stage.add_child(key_light)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(2.0, 2.4, 2.0)
-	fill.light_energy = 0.7
+	fill.light_energy = 0.85
 	stage.add_child(fill)
 
-	uniform_material = _new_material(skin_colors[0])
-	var dark := _new_material(Color(0.055, 0.065, 0.06))
-	var skin := _new_material(Color(0.66, 0.48, 0.36))
-	var boots := _new_material(Color(0.045, 0.05, 0.045))
-	_add_capsule("Torso", 0.38, 0.92, Vector3(0, 1.08, 0), uniform_material)
-	_add_sphere("Head", 0.22, Vector3(0, 1.78, 0), skin)
-	_add_sphere("Helmet", 0.27, Vector3(0, 1.96, 0), dark)
-	_add_box("Vest", Vector3(0.68, 0.52, 0.22), Vector3(0, 1.13, -0.19), dark)
-	_add_capsule("LeftLeg", 0.15, 0.82, Vector3(-0.2, 0.42, 0), uniform_material)
-	_add_capsule("RightLeg", 0.15, 0.82, Vector3(0.2, 0.42, 0), uniform_material)
-	_add_box("LeftBoot", Vector3(0.28, 0.15, 0.42), Vector3(-0.2, 0.08, -0.08), boots)
-	_add_box("RightBoot", Vector3(0.28, 0.15, 0.42), Vector3(0.2, 0.08, -0.08), boots)
-	_add_capsule("LeftArm", 0.12, 0.68, Vector3(-0.48, 1.12, -0.02), uniform_material)
-	_add_capsule("RightArm", 0.12, 0.68, Vector3(0.48, 1.12, -0.02), uniform_material)
-	_add_box("Rifle", Vector3(0.12, 0.13, 0.95), Vector3(0.32, 1.12, -0.52), dark)
-	_add_box("RifleStock", Vector3(0.14, 0.16, 0.25), Vector3(0.32, 1.12, -0.05), dark)
-	_add_box("Backpack", Vector3(0.48, 0.62, 0.28), Vector3(0, 1.2, 0.22), dark)
-	_add_box("ChestPocketLeft", Vector3(0.2, 0.18, 0.08), Vector3(-0.19, 1.28, -0.32), uniform_material)
-	_add_box("ChestPocketRight", Vector3(0.2, 0.18, 0.08), Vector3(0.19, 1.28, -0.32), uniform_material)
-	_add_box("Belt", Vector3(0.72, 0.12, 0.28), Vector3(0, 0.82, -0.02), dark)
-	_add_box("LeftKneePad", Vector3(0.25, 0.2, 0.12), Vector3(-0.2, 0.43, -0.13), dark)
-	_add_box("RightKneePad", Vector3(0.25, 0.2, 0.12), Vector3(0.2, 0.43, -0.13), dark)
-	_add_sphere("LeftShoulderArmor", 0.17, Vector3(-0.49, 1.38, 0), dark)
-	_add_sphere("RightShoulderArmor", 0.17, Vector3(0.49, 1.38, 0), dark)
-	_add_sphere("LeftGlove", 0.12, Vector3(-0.48, 0.78, -0.08), boots)
-	_add_sphere("RightGlove", 0.12, Vector3(0.48, 0.78, -0.08), boots)
-	_add_box("RifleMagazine", Vector3(0.12, 0.3, 0.16), Vector3(0.32, 0.91, -0.42), dark)
-	_add_box("RifleSight", Vector3(0.08, 0.1, 0.1), Vector3(0.32, 1.22, -0.48), boots)
+func _load_character_model(index: int) -> void:
+	if is_instance_valid(operator_model):
+		operator_model.queue_free()
+	operator_model = null
+	animation_player = null
+	var model_paths := [
+		"res://assets/characters/generated/civilian_01.glb",
+		"res://assets/characters/generated/civilian_02.glb",
+		"res://assets/characters/generated/civilian_03.glb",
+		"res://assets/characters/generated/civilian_04.glb"
+	]
+	var packed := load(model_paths[index]) as PackedScene
+	if packed == null:
+		var missing := Label3D.new()
+		missing.text = "MODELO 3D EM PREPARAÇÃO"
+		missing.position = Vector3(0, 1.0, 0)
+		stage.add_child(missing)
+		return
+	operator_model = packed.instantiate() as Node3D
+	if operator_model == null:
+		return
+	operator_model.name = "RealisticCivilianOperator"
+	operator_model.position = Vector3(0, 0, 0)
+	operator_model.rotation.y = deg_to_rad(12)
+	stage.add_child(operator_model)
+	animation_player = _find_animation_player(operator_model)
+	_play_preview_idle()
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _play_preview_idle() -> void:
+	if animation_player == null:
+		return
+	for clip in animation_player.get_animation_list():
+		var clip_name := String(clip).to_lower()
+		if clip_name.contains("idle"):
+			animation_player.play(clip)
+			return
 
 func _new_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -297,11 +316,11 @@ func _add_mesh(node_name: String, mesh: Mesh, pos: Vector3, material: Material) 
 	operator_model.add_child(instance)
 
 func _apply_skin(index: int) -> void:
-	skin_index = index
-	uniform_material.albedo_color = skin_colors[index]
-	GameData.selected_skin_index = index
-	operator_label.text = skin_names[index]
-	_set_status("SKIN EQUIPADA: " + skin_names[index])
+	skin_index = clampi(index, 0, 3)
+	GameData.selected_skin_index = skin_index
+	operator_label.text = skin_names[skin_index]
+	_load_character_model(skin_index)
+	_set_status("PERSONAGEM EQUIPADO: " + skin_names[skin_index])
 
 func _select_weapon(name: String) -> void:
 	weapon_label.text = name
