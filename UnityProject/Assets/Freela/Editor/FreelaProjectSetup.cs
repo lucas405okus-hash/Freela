@@ -54,15 +54,12 @@ public static class FreelaProjectSetup
 
     private static void EnsureUrp()
     {
-        const string rendererPath = "Assets/Freela/Settings/FreelaMobileRenderer.asset";
         const string pipelinePath = "Assets/Freela/Settings/FreelaURP.asset";
         Directory.CreateDirectory("Assets/Freela/Settings");
         var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
         if (pipeline == null)
         {
-            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-            AssetDatabase.CreateAsset(renderer, rendererPath);
-            pipeline = UniversalRenderPipelineAsset.Create(renderer);
+            pipeline = UniversalRenderPipelineAsset.Create();
             AssetDatabase.CreateAsset(pipeline, pipelinePath);
             AssetDatabase.SaveAssets();
         }
