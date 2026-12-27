@@ -1,0 +1,1 @@
+Runtime GLB assets are stored in this folder: Characters/, Nature/, Structures/, Weapons/. The Unity GLTFast package loads these models at runtime.

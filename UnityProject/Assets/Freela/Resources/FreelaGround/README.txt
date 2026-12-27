@@ -1,0 +1,1 @@
+PBR ground textures are mirrored from the existing Freela project assets. Import the albedo and normal maps into this folder as albedo.jpg and normal_gl.jpg.
