@@ -1,0 +1,38 @@
+name: Terrain3D runner and plugin smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-map-lab
+    paths:
+      - ".github/workflows/terrain3d-runner-smoke.yml"
+      - "scripts/validate_terrain3d.gd"
+      - "project.godot"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "RUNNER_ALLOCATED"
+          uname -a
+          df -h
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+      - name: Confirm Godot version
+        run: godot --version
+      - name: Import project and load Terrain3D extension
+        run: godot --headless --editor --path . --quit
+      - name: Instantiate Terrain3D and report version
+        run: godot --headless --path . --script res://scripts/validate_terrain3d.gd
