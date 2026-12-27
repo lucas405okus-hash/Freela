@@ -279,8 +279,12 @@ func _play_preview_idle() -> void:
 	if animation_player == null:
 		return
 	for clip in animation_player.get_animation_list():
-		var clip_name := String(clip).to_lower()
-		if clip_name.contains("idle"):
+		var clip_name := String(clip).to_lower().replace("_", " ").replace("-", " ")
+		if clip_name.contains("rifle idle"):
+			animation_player.play(clip)
+			return
+	for clip in animation_player.get_animation_list():
+		if String(clip).to_lower().contains("idle"):
 			animation_player.play(clip)
 			return
 
