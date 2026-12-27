@@ -42,7 +42,9 @@ namespace Freela
             var lightObject = new GameObject("Late_Afternoon_Sun");
             var sun = lightObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.15f;\n            sun.shadows = LightShadows.Soft;\n            sun.shadowStrength = 0.72f;
+            sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.72f;
             sun.color = new Color(1f, 0.88f, 0.72f);
             lightObject.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
             RenderSettings.sun = sun;
