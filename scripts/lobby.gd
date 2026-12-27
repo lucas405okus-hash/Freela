@@ -14,7 +14,7 @@ var skin_colors: Array[Color] = [
 	Color(0.38, 0.19, 0.12),
 	Color(0.20, 0.20, 0.22)
 ]
-var skin_names := ["FORÇA TÁTICA", "UNIDADE AZUL", "DESERTO", "OPERAÇÃO NOTURNA"]
+var skin_names: Array[String] = ["FORÇA TÁTICA", "UNIDADE AZUL", "DESERTO", "OPERAÇÃO NOTURNA"]
 
 func _ready() -> void:
 	_build_interface()
