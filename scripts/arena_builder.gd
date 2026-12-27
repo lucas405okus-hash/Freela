@@ -183,7 +183,7 @@ func _build_natural_cover() -> void:
 
 func _build_dirt_track() -> void:
 	# Winding worn-earth lane crossing the arena, with a narrow shoulder.
-	var points := [
+	var points: Array[Vector2] = [
 		Vector2(-28, 7), Vector2(-20, 5), Vector2(-13, 3),
 		Vector2(-6, 1), Vector2(2, -1), Vector2(10, -4),
 		Vector2(18, -8), Vector2(28, -12)
@@ -191,13 +191,13 @@ func _build_dirt_track() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(points.size() - 1):
-		var a := points[i]
-		var b := points[i + 1]
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i + 1]
 		var direction := (b - a).normalized()
 		var side := Vector2(-direction.y, direction.x)
 		for side_sign in [-1.0, 1.0]:
-			var p0 := a + side * 1.65 * side_sign
-			var p1 := b + side * 1.65 * side_sign
+			var p0: Vector2 = a + side * 1.65 * side_sign
+			var p1: Vector2 = b + side * 1.65 * side_sign
 			var v0 := Vector3(p0.x, _terrain_height(p0.x, p0.y) + 0.035, p0.y)
 			var v1 := Vector3(p1.x, _terrain_height(p1.x, p1.y) + 0.035, p1.y)
 			var inner0 := Vector3(a.x, _terrain_height(a.x, a.y) + 0.04, a.y)
