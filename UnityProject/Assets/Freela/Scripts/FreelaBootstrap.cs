@@ -42,7 +42,7 @@ namespace Freela
             var lightObject = new GameObject("Late_Afternoon_Sun");
             var sun = lightObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.15f;
+            sun.intensity = 1.15f;\n            sun.shadows = LightShadows.Soft;\n            sun.shadowStrength = 0.72f;
             sun.color = new Color(1f, 0.88f, 0.72f);
             lightObject.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
             RenderSettings.sun = sun;
@@ -145,6 +145,8 @@ namespace Freela
             {
                 float x = (float)random.NextDouble() * 96f - 48f;
                 float z = (float)random.NextDouble() * 96f - 48f;
+                float roadCenter = Mathf.Sin(z * 0.047f) * 7.5f + Mathf.Sin(z * 0.11f) * 1.4f;
+                if (Mathf.Abs(x - roadCenter) < 4.0f) x += x < roadCenter ? -5.5f : 5.5f;
                 float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f + 0.22f;
                 float w = 0.035f + (float)random.NextDouble() * 0.035f;
                 float h = 0.18f + (float)random.NextDouble() * 0.30f;
@@ -171,7 +173,7 @@ namespace Freela
         private void BuildPlayer()
         {
             var player = new GameObject("Player_FPS");
-            player.transform.position = new Vector3(0f, 2.4f, -18f);
+            player.transform.position = new Vector3(-7f, 2.4f, -18f);
             var controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f; controller.radius = 0.34f; controller.center = new Vector3(0f, 0.9f, 0f);
             var cameraObject = new GameObject("FirstPersonCamera");
