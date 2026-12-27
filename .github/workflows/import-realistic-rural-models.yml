@@ -1,0 +1,53 @@
+name: Import realistic rural 3D environment assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - ".github/workflows/import-realistic-rural-models.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-rural-models:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-v1.1.0-android-test-2
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download CC0 PBR trees, bushes and farm structures
+        run: |
+          mkdir -p assets/nature/realistic_trees assets/nature/realistic_bushes assets/structures
+          base="https://mint.gg/free-3d-models/download"
+          curl -fL "$base/pine-tree.glb" -o assets/nature/realistic_trees/pine_tree.glb
+          curl -fL "$base/quaking-aspen-tree.glb" -o assets/nature/realistic_trees/aspen_tree.glb
+          curl -fL "$base/fir-tree.glb" -o assets/nature/realistic_trees/fir_tree.glb
+          curl -fL "$base/blueberry-bush.glb" -o assets/nature/realistic_bushes/blueberry_bush.glb
+          curl -fL "$base/red-wooden-barn.glb" -o assets/structures/red_wooden_barn.glb
+          curl -fL "$base/open-hay-barn.glb" -o assets/structures/open_hay_barn.glb
+          cat > assets/structures/ASSET_LICENSES.md <<'EOF'
+          # Rural environment assets
+          All models below are Mint Modeler originals released under CC0 1.0 Universal.
+          - Pine Tree: https://mint.gg/free-3d-models/pine-tree
+          - Quaking Aspen Tree: https://mint.gg/free-3d-models/quaking-aspen-tree
+          - Fir Tree: https://mint.gg/free-3d-models/fir-tree
+          - Blueberry Bush: https://mint.gg/free-3d-models/blueberry-bush
+          - Red Wooden Barn: https://mint.gg/free-3d-models/red-wooden-barn
+          - Open Hay Barn: https://mint.gg/free-3d-models/open-hay-barn
+          Each GLB contains embedded PBR textures. CC0 permits commercial use and modification.
+          EOF
+          find assets/nature/realistic_trees assets/nature/realistic_bushes assets/structures -type f -printf '%p %s bytes\n'
+
+      - name: Commit rural models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/nature/realistic_trees assets/nature/realistic_bushes assets/structures
+          git commit -m "Add realistic CC0 rural environment GLB assets" || exit 0
+          git push origin HEAD:terrain3d-v1.1.0-android-test-2
