@@ -133,7 +133,7 @@ func shoot() -> void:
 	ammo -= 1
 	if is_instance_valid(shot_audio) and shot_audio.stream != null:
 		shot_audio.play()
-	_play_operator_animation(["rifle_shoot", "shoot", "fire"])
+	_play_operator_animation(["Rifle fire (full auto)", "Rifle fire (single)", "fire", "shoot"])
 
 	# Third-person aiming: the center reticle projects a ray from the camera.
 	var ray_origin := camera.global_position
@@ -160,7 +160,7 @@ func reload_weapon() -> void:
 	if is_eliminated or is_reloading or ammo >= 30 or reserve_ammo <= 0:
 		return
 	is_reloading = true
-	_play_operator_animation(["rifle_reload", "reload"])
+	_play_operator_animation(["Rifle reload", "reload"])
 	await get_tree().create_timer(1.45).timeout
 	if not is_inside_tree():
 		return
@@ -211,7 +211,7 @@ func _setup_operator_visual() -> void:
 		var players := operator_model.find_children("*", "AnimationPlayer", true, false)
 		if not players.is_empty():
 			operator_animation_player = players[0] as AnimationPlayer
-	_play_operator_animation(["rifle_idle", "idle", "standing"])
+	_play_operator_animation(["Rifle idle (low ready)", "Rifle aim idle", "idle", "standing"])
 
 func _find_operator_animation(candidates: Array[String]) -> String:
 	if operator_animation_player == null:
@@ -241,8 +241,8 @@ func _update_operator_animation() -> void:
 		return
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	if horizontal_speed > sprint_speed * 0.72:
-		_play_operator_animation(["rifle_run", "run", "sprint"])
+		_play_operator_animation(["Rifle sprint", "Rifle run", "Run", "sprint"])
 	elif horizontal_speed > 0.35:
-		_play_operator_animation(["rifle_walk", "walk", "jog"])
+		_play_operator_animation(["Rifle walk (aiming)", "Walk", "walk", "jog"])
 	else:
-		_play_operator_animation(["rifle_idle", "idle", "standing"])
+		_play_operator_animation(["Rifle idle (low ready)", "Rifle aim idle", "idle", "standing"])
