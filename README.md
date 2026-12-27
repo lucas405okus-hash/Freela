@@ -18,10 +18,12 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 - Base FPS em primeira pessoa com movimentação, pulo, mira e disparo.
 - Controles de toque para Android.
 - HUD com vida, pontuação, munição e botões.
-- Mapa rural procedural em evolução: terreno 3D subdividido com relevo suave e colisão, variação de cor por vértice, grama e arbustos instanciados, estrada de terra sinuosa, árvores, pedras, abrigo de fazenda, cercas e fardos de feno.
-- Inimigos de teste com visual civil provisório; o gerador Ara 3D está preparado para criar um modelo humano rigado.
-- O gerador Ara 3D usa o preset The Adventurer e animações de idle, walk, run e jump. O arquivo GLB é produzido como artifact do GitHub Actions, não é automaticamente instalado na cena.
-- Lobby, skins e loja ainda são demonstrativos.
+- Terreno rural 3D com relevo e colisão, textura PBR 2K no solo, estrada de terra e vegetação instanciada mais densa.
+- Árvores, arbustos, celeiro e abrigo de feno usam modelos GLB completos com materiais/texturas embutidos, licenciados CC0.
+- Quatro personagens civis GLB gerados com Ara 3D Gen, com esqueleto e animações de locomoção e uso de rifle; são carregados no lobby e nos inimigos de teste.
+- Rifle de primeira pessoa substituído por modelo GLB PBR com animações de carregador.
+- Áudio importado: disparo, recarga e variações de passos; áudio ambiente ainda pendente.
+- Lobby e seleção visual usam os modelos 3D importados, mas ainda precisam de refinamento visual e de animações de braços em primeira pessoa.
 - Ainda não existe multiplayer, matchmaking, contas ou servidores.
 
 ## Controles
@@ -39,11 +41,11 @@ Jogo de tiro competitivo em primeira pessoa, em desenvolvimento para Android e P
 - Botões na tela: disparar, recarregar e pular.
 
 ## Limitações e próximos passos
-1. Testar o terreno e os scripts no Godot 4 no Android; ajustar desempenho e colisões.
-2. Gerar e integrar modelos civis 3D com roupas casuais e animações.
-3. Criar braços/mãos em primeira pessoa e animações de arma e recarga.
-4. Adicionar áudio de passos, disparos, recarga, ambiente e interface.
-5. Integrar modelos GLB/GLTF licenciados (vegetação e rochas) e validar o Terrain3D v1.1.0 na versão exata do Godot/Android.
-6. Desenvolver lobby, skins, loja e depois multiplayer.
+1. Validar a importação de todos os GLB e a inicialização da cena no Godot 4.8.
+2. Ajustar escala, posicionamento, colisões e desempenho dos modelos no Android.
+3. Criar braços/mãos em primeira pessoa e sincronizar idle, caminhada, disparo e recarga.
+4. Adicionar som ambiente de campo/floresta e efeitos de interface.
+5. Melhorar o mapa com mais detalhes naturais, rochas, troncos, cercas e pontos de cobertura.
+6. Refinar lobby, skins, loja e, em etapa separada, desenvolver multiplayer.
 
-O jogo ainda é um protótipo. As alterações recentes precisam ser verificadas no Godot; não há build Android validada nesta etapa.
+O jogo continua em desenvolvimento. A validação automática de importação e scripts não substitui o teste visual no aparelho Android; não há multiplayer nem build Android final.
