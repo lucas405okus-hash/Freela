@@ -8,6 +8,11 @@ on:
     paths:
       - ".github/workflows/render-visual-previews.yml"
       - "scripts/lobby.gd"
+      - "scripts/visual_capture.gd"
+      - "scripts/arena_builder.gd"
+      - "scenes/lobby.tscn"
+      - "scenes/main.tscn"
+      - "project.godot"
 
 permissions:
   contents: write
@@ -15,11 +20,12 @@ permissions:
 jobs:
   render-previews:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: terrain3d-v1.1.0-android-test-2
           fetch-depth: 0
 
       - name: Install Godot 4.8
@@ -28,38 +34,61 @@ jobs:
           version: 4.8.0
           use-dotnet: false
 
-      - name: Install virtual display and video tools
+      - name: Install virtual display and Mesa software renderer
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb ffmpeg
+          sudo apt-get install -y xvfb mesa-utils
 
       - name: Import all assets
         run: godot --headless --editor --path . --quit
 
-      - name: Render lobby preview
+      - name: Capture lobby from the actual running game
         run: |
-          xvfb-run -a godot --path . --write-movie /tmp/lobby.avi --fixed-fps 30 --quit-after 45
+          mkdir -p /tmp/fps-previews
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/fps-previews/lobby.png 120
 
-      - name: Render gameplay map preview
+      - name: Capture gameplay map from the actual running scene
         run: |
-          xvfb-run -a godot --path . res://scenes/main.tscn --write-movie /tmp/gameplay.avi --fixed-fps 30 --quit-after 45
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/fps-previews/gameplay.png 150
 
-      - name: Extract final frames
+      - name: Verify screenshots are real and non-empty
         run: |
-          ffmpeg -y -sseof -0.1 -i /tmp/lobby.avi -frames:v 1 -update 1 /tmp/lobby-preview.png
-          ffmpeg -y -sseof -0.1 -i /tmp/gameplay.avi -frames:v 1 -update 1 /tmp/gameplay-preview.png
+          file /tmp/fps-previews/lobby.png /tmp/fps-previews/gameplay.png
+          test -s /tmp/fps-previews/lobby.png
+          test -s /tmp/fps-previews/gameplay.png
+          python3 - <<'PY'
+          from PIL import Image
+          for name in ("lobby", "gameplay"):
+              path = f"/tmp/fps-previews/{name}.png"
+              image = Image.open(path).convert("RGB")
+              extrema = image.getextrema()
+              assert image.width >= 640 and image.height >= 360, (name, image.size)
+              assert any(low != high for low, high in extrema), (name, extrema)
+              print(f"{name}: {image.width}x{image.height}, non-uniform pixels")
+          PY
 
-      - name: Save preview images in repository
+      - name: Publish screenshots to the branch
+        env:
+          BRANCH: terrain3d-v1.1.0-android-test-2
         run: |
-          mkdir -p docs/previews
-          cp /tmp/lobby-preview.png docs/previews/lobby.png
-          cp /tmp/gameplay-preview.png docs/previews/gameplay.png
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/previews/
-          git commit -m "Add rendered lobby and gameplay visual previews" || exit 0
-          git reset --hard HEAD
-          git clean -fd
-          git fetch origin terrain3d-v1.1.0-android-test-2
-          git rebase origin/terrain3d-v1.1.0-android-test-2
-          git push origin HEAD:terrain3d-v1.1.0-android-test-2
+          for attempt in 1 2 3; do
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+            mkdir -p docs/previews
+            cp /tmp/fps-previews/lobby.png docs/previews/lobby.png
+            cp /tmp/fps-previews/gameplay.png docs/previews/gameplay.png
+            git add docs/previews/lobby.png docs/previews/gameplay.png
+            if git diff --cached --quiet; then
+              echo "Preview images are already up to date."
+              exit 0
+            fi
+            git commit -m "Publish rendered lobby and gameplay previews"
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; refreshing branch before retry."
+          done
+          echo "Could not publish preview images after three attempts."
+          exit 1
