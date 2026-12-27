@@ -28,7 +28,6 @@ var weapon_animation_player: AnimationPlayer
 var footstep_audio: AudioStreamPlayer
 var shot_audio: AudioStreamPlayer
 var reload_audio: AudioStreamPlayer
-var ambience_audio: AudioStreamPlayer
 var footstep_streams: Array[AudioStream] = []
 var footstep_timer: float = 0.0
 var is_reloading: bool = false
@@ -304,15 +303,6 @@ func _setup_audio() -> void:
 	shot_audio.stream = load("res://assets/audio/weapons/rifle_fire.ogg") as AudioStream
 	reload_audio.stream = load("res://assets/audio/weapons/rifle_reload.ogg") as AudioStream
 
-	ambience_audio = AudioStreamPlayer.new()
-	ambience_audio.name = "CountrysideAmbience"
-	ambience_audio.volume_db = -22.0
-	camera.add_child(ambience_audio)
-	var ambience_stream := load("res://assets/audio/ambience/countryside_loop.mp3") as AudioStreamMP3
-	if ambience_stream != null:
-		ambience_stream.loop = true
-		ambience_audio.stream = ambience_stream
-		ambience_audio.play()
 
 func _update_footsteps(delta: float) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
