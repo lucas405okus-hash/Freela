@@ -48,6 +48,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin terrain3d-v1.1.0-android-test-2
           git add assets/nature/realistic_trees assets/nature/realistic_bushes assets/structures
           git commit -m "Add realistic CC0 rural environment GLB assets" || exit 0
           git push origin HEAD:terrain3d-v1.1.0-android-test-2
