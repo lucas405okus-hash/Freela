@@ -130,20 +130,24 @@ func _terrain_height(x: float, z: float) -> float:
 	return (rolling + small_detail) * (0.18 + edge * 0.82) + edge * 1.05
 
 func _load_nature_assets() -> void:
-	# Load imported CC0 glTF trees only when the asset workflow has populated the folder.
+	# Prefer higher-detail, textured CC0 GLB models; use the older pack only as fallback.
 	imported_tree_scenes.clear()
-	var directory := DirAccess.open("res://assets/nature/trees")
-	if directory == null:
-		return
-	directory.list_dir_begin()
-	var file_name: String = directory.get_next()
-	while file_name != "":
-		if not directory.current_is_dir() and file_name.to_lower().ends_with(".glb"):
-			var packed: PackedScene = load("res://assets/nature/trees/" + file_name) as PackedScene
-			if packed != null:
-				imported_tree_scenes.append(packed)
-		file_name = directory.get_next()
-	directory.list_dir_end()
+	var folders := ["res://assets/nature/realistic_trees", "res://assets/nature/trees"]
+	for folder in folders:
+		var directory := DirAccess.open(folder)
+		if directory == null:
+			continue
+		directory.list_dir_begin()
+		var file_name: String = directory.get_next()
+		while file_name != "":
+			if not directory.current_is_dir() and file_name.to_lower().ends_with(".glb"):
+				var packed: PackedScene = load(folder + "/" + file_name) as PackedScene
+				if packed != null:
+					imported_tree_scenes.append(packed)
+			file_name = directory.get_next()
+		directory.list_dir_end()
+		if not imported_tree_scenes.is_empty():
+			break
 
 func _terrain_material() -> Material:
 	var albedo_path := "res://assets/pbr/forest_ground/albedo.jpg"
@@ -172,28 +176,48 @@ func _terrain_material() -> Material:
 	return fallback
 
 func _build_grass_detail() -> void:
-	# Instanced grass clumps keep draw calls low on mobile.
-	var blade := QuadMesh.new()
-	blade.size = Vector2(0.34, 0.72)
+	# Three crossed textured-style blades per clump; MultiMesh keeps the draw-call count low.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for angle in [0.0, PI / 3.0, 2.0 * PI / 3.0]:
+		var left := Vector3(-0.16, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var right := Vector3(0.16, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var top_left := left + Vector3(0.0, 0.76, 0.0)
+		var top_right := right + Vector3(0.0, 0.76, 0.0)
+		surface.add_vertex(left)
+		surface.add_vertex(right)
+		surface.add_vertex(top_left)
+		surface.add_vertex(top_left)
+		surface.add_vertex(right)
+		surface.add_vertex(top_right)
+	surface.generate_normals()
+	var blade_mesh := surface.commit()
 	var blade_mat := StandardMaterial3D.new()
-	blade_mat.albedo_color = Color(0.30, 0.43, 0.18)
+	blade_mat.albedo_color = Color.WHITE
+	blade_mat.vertex_color_use_as_albedo = true
 	blade_mat.roughness = 1.0
 	blade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	blade.material = blade_mat
+	blade_mesh.surface_set_material(0, blade_mat)
+
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = blade
-	multi.instance_count = 520
+	multi.use_colors = true
+	multi.mesh = blade_mesh
+	multi.instance_count = 2600
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81427
 	for i in range(multi.instance_count):
 		var x := rng.randf_range(-25.0, 25.0)
 		var z := rng.randf_range(-25.0, 25.0)
-		var pos := Vector3(x, _terrain_height(x, z) + 0.32, z)
-		var transform := Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * rng.randf_range(0.65, 1.25)), pos)
-		multi.set_instance_transform(i, transform)
+		var pos := Vector3(x, _terrain_height(x, z) + 0.015, z)
+		var height_scale := rng.randf_range(0.65, 1.25)
+		var width_scale := rng.randf_range(0.75, 1.2)
+		var basis := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(width_scale, height_scale, width_scale))
+		multi.set_instance_transform(i, Transform3D(basis, pos))
+		var green := rng.randf_range(0.72, 1.0)
+		multi.set_instance_color(i, Color(0.78 * green, 0.91 * green, 0.64 * green, 1.0))
 	var grass := MultiMeshInstance3D.new()
-	grass.name = "WildGrassInstances"
+	grass.name = "DenseWildGrassInstances"
 	grass.multimesh = multi
 	add_child(grass)
 
@@ -239,31 +263,75 @@ func _build_distant_hills() -> void:
 		add_child(hill)
 
 func _build_center_structures() -> void:
-	# Small farm shed, not an urban building.
-	_static_box("ShedBody", Vector3(7, 3.5, 5), Vector3(-13, 1.75, -8), wood_mat)
-	_static_box("ShedRoof", Vector3(7.8, 0.35, 5.8), Vector3(-13, 3.7, -8), roof_mat)
-	_static_box("ShedDoor", Vector3(1.6, 2.4, 0.12), Vector3(-13, 1.2, -5.43), roof_mat)
-	# Small farm sign and weathered window details add a readable landmark.
-	var farm_sign := Label3D.new()
-	farm_sign.name = "FarmSign"
-	farm_sign.text = "FAZENDA"
-	farm_sign.font_size = 48
-	farm_sign.pixel_size = 0.008
-	farm_sign.modulate = Color(0.92, 0.79, 0.52)
-	farm_sign.position = Vector3(-13.0, 2.45, -5.34)
-	add_child(farm_sign)
-	_static_box("ShedWindowLeft", Vector3(0.9, 0.75, 0.08), Vector3(-15.3, 2.25, -5.38), stone_mat)
-	_static_box("ShedWindowRight", Vector3(0.9, 0.75, 0.08), Vector3(-10.7, 2.25, -5.38), stone_mat)
-	# Open-sided wooden shelter at the opposite lane.
-	_static_box("ShelterRoof", Vector3(7, 0.35, 5), Vector3(13, 3.1, 8), roof_mat)
-	for x in [10.0, 16.0]:
-		for z in [6.0, 10.0]:
-			_static_box("ShelterPost", Vector3(0.25, 3.1, 0.25), Vector3(x, 1.55, z), wood_mat)
-	# Low stone wall and hay bales create fair cover on both sides.
+	# Replace the old box-shaped shed and roof with complete textured CC0 GLB buildings.
+	var barn_loaded := _spawn_imported_structure(
+		"res://assets/structures/red_wooden_barn.glb",
+		"RedWoodenBarn",
+		Vector3(-13, 0, -8),
+		6.2,
+		0.0,
+		Vector3(10.8, 9.0, 12.0)
+	)
+	if not barn_loaded:
+		_static_box("ShedBody", Vector3(7, 3.5, 5), Vector3(-13, 1.75, -8), wood_mat)
+		_static_box("ShedRoof", Vector3(7.8, 0.35, 5.8), Vector3(-13, 3.7, -8), roof_mat)
+		_static_box("ShedDoor", Vector3(1.6, 2.4, 0.12), Vector3(-13, 1.2, -5.43), roof_mat)
+
+	var shelter_loaded := _spawn_imported_structure(
+		"res://assets/structures/open_hay_barn.glb",
+		"OpenHayBarn",
+		Vector3(13, 0, 8),
+		4.8,
+		deg_to_rad(90.0),
+		Vector3(8.0, 4.5, 8.0)
+	)
+	if not shelter_loaded:
+		_static_box("ShelterRoof", Vector3(7, 0.35, 5), Vector3(13, 3.1, 8), roof_mat)
+		for x in [10.0, 16.0]:
+			for z in [6.0, 10.0]:
+				_static_box("ShelterPost", Vector3(0.25, 3.1, 0.25), Vector3(x, 1.55, z), wood_mat)
+
+	# Low cover remains deliberately separate from the large buildings.
 	_static_box("StoneWallA", Vector3(7, 1.15, 1.0), Vector3(-5, 0.575, -7), stone_mat)
 	_static_box("StoneWallB", Vector3(7, 1.15, 1.0), Vector3(5, 0.575, 7), stone_mat)
 	for p in [Vector3(-8, 0.65, 12), Vector3(8, 0.65, -12), Vector3(0, 0.65, 0), Vector3(18, 0.65, -2), Vector3(-18, 0.65, 3)]:
 		_hay_bale(p)
+
+func _spawn_imported_structure(path: String, node_name: String, pos: Vector3, model_scale: float, yaw: float, collision_size: Vector3) -> bool:
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		return false
+	instance.name = node_name
+	instance.scale = Vector3.ONE * model_scale
+	var bottom_offset := _model_bottom_offset(instance)
+	var ground_y := _terrain_height(pos.x, pos.z)
+	instance.position = Vector3(pos.x, ground_y - bottom_offset * model_scale, pos.z)
+	instance.rotation.y = yaw
+	for visual in instance.find_children("*", "GeometryInstance3D", true, false):
+		(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+
+	var body := StaticBody3D.new()
+	body.name = node_name + "Collision"
+	body.position = Vector3(pos.x, ground_y + collision_size.y * 0.5, pos.z)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = collision_size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+	return true
+
+func _model_bottom_offset(root: Node) -> float:
+	var lowest := INF
+	for visual in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := visual as MeshInstance3D
+		var bottom := mesh_instance.position.y + mesh_instance.get_aabb().position.y
+		lowest = minf(lowest, bottom)
+	return 0.0 if is_inf(lowest) else lowest
 
 func _build_natural_cover() -> void:
 	for p in [Vector3(-18, 0, -2), Vector3(18, 0, 2), Vector3(-7, 0, 18), Vector3(7, 0, -18), Vector3(0, 0, 15), Vector3(0, 0, -15)]:
@@ -321,27 +389,32 @@ func _build_dirt_track() -> void:
 	add_child(road)
 
 func _build_bushes() -> void:
-	var bush_mesh := SphereMesh.new()
-	bush_mesh.radius = 0.7
-	bush_mesh.height = 1.1
-	var bush_material := _mat(Color(0.16, 0.29, 0.12), 1.0)
-	bush_mesh.material = bush_material
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = bush_mesh
-	multi.instance_count = 46
+	var bush_scene := load("res://assets/nature/realistic_bushes/blueberry_bush.glb") as PackedScene
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19061
-	for i in range(multi.instance_count):
+	for i in range(20):
 		var x := rng.randf_range(-23.0, 23.0)
 		var z := rng.randf_range(-22.0, 22.0)
-		var pos := Vector3(x, _terrain_height(x, z) + 0.38, z)
-		var scale := Vector3(rng.randf_range(0.7, 1.35), rng.randf_range(0.7, 1.15), rng.randf_range(0.7, 1.35))
-		multi.set_instance_transform(i, Transform3D(Basis().scaled(scale), pos))
-	var bushes := MultiMeshInstance3D.new()
-	bushes.name = "FieldShrubs"
-	bushes.multimesh = multi
-	add_child(bushes)
+		var ground_y := _terrain_height(x, z)
+		if bush_scene != null:
+			var bush := bush_scene.instantiate() as Node3D
+			if bush != null:
+				var model_scale := rng.randf_range(0.75, 1.05)
+				bush.scale = Vector3.ONE * model_scale
+				bush.position = Vector3(x, ground_y - _model_bottom_offset(bush) * model_scale, z)
+				bush.rotation.y = rng.randf_range(0.0, TAU)
+				for visual in bush.find_children("*", "GeometryInstance3D", true, false):
+					(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(bush)
+		else:
+			var bush_mesh := SphereMesh.new()
+			bush_mesh.radius = 0.7
+			bush_mesh.height = 1.1
+			var bush_visual := MeshInstance3D.new()
+			bush_visual.mesh = bush_mesh
+			bush_visual.position = Vector3(x, ground_y + 0.38, z)
+			bush_visual.material_override = _mat(Color(0.16, 0.29, 0.12), 1.0)
+			add_child(bush_visual)
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
@@ -370,10 +443,23 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 		var model_index: int = rng.randi_range(0, imported_tree_scenes.size() - 1)
 		var tree_instance := imported_tree_scenes[model_index].instantiate() as Node3D
 		if tree_instance != null:
-			tree_instance.position = Vector3(pos.x, _terrain_height(pos.x, pos.z), pos.z)
-			tree_instance.scale = Vector3.ONE * scale_factor * 1.65
+			var model_scale := scale_factor * 4.5
+			var ground_y := _terrain_height(pos.x, pos.z)
+			tree_instance.scale = Vector3.ONE * model_scale
+			tree_instance.position = Vector3(pos.x, ground_y - _model_bottom_offset(tree_instance) * model_scale, pos.z)
 			tree_instance.rotation.y = rng.randf_range(0.0, TAU)
+			for visual in tree_instance.find_children("*", "GeometryInstance3D", true, false):
+				(visual as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(tree_instance)
+			var body := StaticBody3D.new()
+			body.position = Vector3(pos.x, ground_y + 2.5 * scale_factor, pos.z)
+			var shape := CollisionShape3D.new()
+			var trunk := CylinderShape3D.new()
+			trunk.radius = 0.35 * scale_factor
+			trunk.height = 5.0 * scale_factor
+			shape.shape = trunk
+			body.add_child(shape)
+			add_child(body)
 			return
 
 	pos.y = _terrain_height(pos.x, pos.z)
