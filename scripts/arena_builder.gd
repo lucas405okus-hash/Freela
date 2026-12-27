@@ -193,11 +193,11 @@ func _build_dirt_track() -> void:
 	for i in range(points.size() - 1):
 		var a: Vector2 = points[i]
 		var b: Vector2 = points[i + 1]
-		var direction := (b - a).normalized()
-		var side := Vector2(-direction.y, direction.x)
-		for side_sign in [-1.0, 1.0]:
-			var p0 := a + side * 1.65 * side_sign
-			var p1 := b + side * 1.65 * side_sign
+		var direction: Vector2 = (b - a).normalized()
+		var side: Vector2 = Vector2(-direction.y, direction.x)
+		for side_sign: float in [-1.0, 1.0]:
+			var p0: Vector2 = a + side * 1.65 * side_sign
+			var p1: Vector2 = b + side * 1.65 * side_sign
 			var v0 := Vector3(p0.x, _terrain_height(p0.x, p0.y) + 0.035, p0.y)
 			var v1 := Vector3(p1.x, _terrain_height(p1.x, p1.y) + 0.035, p1.y)
 			var inner0 := Vector3(a.x, _terrain_height(a.x, a.y) + 0.04, a.y)
