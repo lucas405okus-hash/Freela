@@ -1,0 +1,69 @@
+name: Generate realistic civilian FPS characters
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - ".github/workflows/generate-civilian-characters.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-v1.1.0-android-test-2
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: ""
+
+      - name: Generate rigged civilian characters with Ara 3D Gen
+        run: |
+          npx --yes ara3d export \
+            --random 4101-4104 \
+            --detail medium \
+            --animations locomotion,shooter \
+            --weapon rifle \
+            --formats glb \
+            --out /tmp/freela-civilians
+
+      - name: Install generated models in the game
+        run: |
+          mkdir -p assets/characters/generated
+          mapfile -t models < <(find /tmp/freela-civilians -type f -name '*.glb' | sort)
+          if [ "${#models[@]}" -lt 4 ]; then
+            echo "Expected four GLB characters, found ${#models[@]}"
+            find /tmp/freela-civilians -maxdepth 3 -type f -print
+            exit 1
+          fi
+          for index in 0 1 2 3; do
+            number=$((index + 1))
+            cp "${models[$index]}" "assets/characters/generated/civilian_0${number}.glb"
+          done
+          cat > assets/characters/generated/ASSET_LICENSES.md <<'EOF'
+          # Generated civilian characters
+          - Generated with Ara 3D Gen (MIT-licensed generator): https://github.com/olatunde85/3d-gen
+          - Character base data and included character assets: MakeHuman CC0 1.0.
+          - Ara 3D Gen states that exported characters may be used commercially without attribution.
+          - Models are medium-detail GLB files with rigged locomotion and shooter animations.
+          EOF
+          ls -lh assets/characters/generated
+
+      - name: Commit generated models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/generated
+          git commit -m "Add rigged realistic civilian FPS characters" || exit 0
+          git push origin HEAD:terrain3d-v1.1.0-android-test-2
