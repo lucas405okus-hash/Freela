@@ -191,6 +191,17 @@ func _build_center_structures() -> void:
 	_static_box("ShedBody", Vector3(7, 3.5, 5), Vector3(-13, 1.75, -8), wood_mat)
 	_static_box("ShedRoof", Vector3(7.8, 0.35, 5.8), Vector3(-13, 3.7, -8), roof_mat)
 	_static_box("ShedDoor", Vector3(1.6, 2.4, 0.12), Vector3(-13, 1.2, -5.43), roof_mat)
+	# Small farm sign and weathered window details add a readable landmark.
+	var farm_sign := Label3D.new()
+	farm_sign.name = "FarmSign"
+	farm_sign.text = "FAZENDA"
+	farm_sign.font_size = 48
+	farm_sign.pixel_size = 0.008
+	farm_sign.modulate = Color(0.92, 0.79, 0.52)
+	farm_sign.position = Vector3(-13.0, 2.45, -5.34)
+	add_child(farm_sign)
+	_static_box("ShedWindowLeft", Vector3(0.9, 0.75, 0.08), Vector3(-15.3, 2.25, -5.38), stone_mat)
+	_static_box("ShedWindowRight", Vector3(0.9, 0.75, 0.08), Vector3(-10.7, 2.25, -5.38), stone_mat)
 	# Open-sided wooden shelter at the opposite lane.
 	_static_box("ShelterRoof", Vector3(7, 0.35, 5), Vector3(13, 3.1, 8), roof_mat)
 	for x in [10.0, 16.0]:
@@ -209,7 +220,8 @@ func _build_natural_cover() -> void:
 		_rock(p, Vector3(2.0, 0.9, 1.7))
 	# Wooden fence segments along the outside of each spawn approach.
 	for x in [-18, -14, 14, 18]:
-		_static_box("FenceRail", Vector3(3.5, 0.12, 0.12), Vector3(float(x), 0.85, 18), wood_mat)
+		_static_box("FenceRailUpper", Vector3(3.5, 0.12, 0.12), Vector3(float(x), 0.85, 18), wood_mat)
+		_static_box("FenceRailLower", Vector3(3.5, 0.12, 0.12), Vector3(float(x), 0.42, 18), wood_mat)
 		_static_box("FencePost", Vector3(0.16, 1.1, 0.16), Vector3(float(x) - 1.6, 0.55, 18), wood_mat)
 
 func _build_dirt_track() -> void:
