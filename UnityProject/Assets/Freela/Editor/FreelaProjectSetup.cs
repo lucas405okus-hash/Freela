@@ -19,7 +19,6 @@ public static class FreelaProjectSetup
     public static void EnsureScene()
     {
         EnsureUrp();
-        PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.Both;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         const string scenePath = "Assets/Freela/Scenes/FreelaArena.unity";
         if (File.Exists(scenePath)) return;
