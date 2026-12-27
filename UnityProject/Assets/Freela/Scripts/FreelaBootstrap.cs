@@ -277,14 +277,14 @@ namespace Freela
                 float x = UnityEngine.Random.Range(-42f, 42f);
                 float z = UnityEngine.Random.Range(-42f, 42f);
                 if (Mathf.Abs(x) < 7f && z > -30f && z < 22f) continue;
-                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f;
+                float y = HeightAt(x, z);
                 await LoadModel("FreelaAssets/Nature/blueberry_bush.glb", environmentRoot, new Vector3(x, y, z), Vector3.one * UnityEngine.Random.Range(0.65f, 1.15f), new Vector3(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             }
         }
 
         private async Task LoadModel(string relativePath, Transform parent, Vector3 position, Vector3 scale, Vector3 rotation)
         {
-            string path = Path.Combine(Application.streamingAssetsPath, relativePath).Replace('\\\\', '/');
+            string path = Path.Combine(Application.streamingAssetsPath, relativePath).Replace("\\", "/");
 #if UNITY_EDITOR || UNITY_STANDALONE
             path = new Uri(Path.GetFullPath(path)).AbsoluteUri;
 #endif
