@@ -24,7 +24,7 @@ on:
       - ".github/workflows/godot-cloud-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -81,6 +81,13 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
+      - name: Convert compressed rifle GLB for Godot compatibility
+        run: |
+          set -euo pipefail
+          npx --yes @gltf-transform/cli dequantize assets/weapons/first_person_rifle.glb /tmp/first_person_rifle.gltf.glb
+          test -s /tmp/first_person_rifle.gltf.glb
+          mv /tmp/first_person_rifle.gltf.glb assets/weapons/first_person_rifle.glb
+
       - name: Import project and validate scripts
         shell: bash
         run: |
@@ -101,20 +108,20 @@ jobs:
           godot --headless --path . --export-debug "Android" build/android/FreelaFPS.apk
           test -s build/android/FreelaFPS.apk
 
-      - name: Upload Web build
+      - name: Package Web build
         if: inputs.target == 'Web' || inputs.target == 'Both' || github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: FreelaFPS-Web
-          path: build/web
-          if-no-files-found: error
-          retention-days: 14
+        run: |
+          cd build
+          zip -qr FreelaFPS-Web.zip web
 
-      - name: Upload Android APK
-        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: FreelaFPS-Android-APK
-          path: build/android/FreelaFPS.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish downloadable build release
+        if: success() && (inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="freela-build-${GITHUB_RUN_ID}"
+          gh release create "$TAG" build/android/FreelaFPS.apk build/FreelaFPS-Web.zip \
+            --title "Freela FPS build ${GITHUB_RUN_NUMBER}" \
+            --notes "Cloud build from commit ${GITHUB_SHA}. Android ARM64 debug APK and Web export."
