@@ -7,6 +7,7 @@ run/main_scene="res://scenes/lobby.tscn"
 
 [autoload]
 GameData="*res://scripts/game_data.gd"
+VisualCapture="*res://scripts/visual_capture.gd"
 
 [display]
 window/size/viewport_width=1280
