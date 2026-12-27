@@ -66,7 +66,20 @@ func _build_3d_world() -> void:
 	environment.ambient_light_color = Color(0.62, 0.68, 0.72)
 	environment.ambient_light_energy = 0.62
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 0.88
+	environment.tonemap_exposure = 0.92
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.58
+	environment.glow_strength = 0.72
+	environment.glow_hdr_threshold = 1.15
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 0.90
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.58, 0.66, 0.65)
+	environment.fog_density = 0.0018
+	if not OS.has_feature("mobile"):
+		environment.volumetric_fog_enabled = true
+		environment.volumetric_fog_density = 0.014
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	stage.add_child(world_environment)
@@ -82,7 +95,17 @@ func _build_3d_world() -> void:
 	sun.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
 	sun.light_energy = 0.95
 	sun.shadow_enabled = true
+	if not OS.has_feature("mobile"):
+		sun.light_volumetric_fog_energy = 0.38
 	stage.add_child(sun)
+	var lobby_probe := ReflectionProbe.new()
+	lobby_probe.name = "LobbyEnvironmentReflectionProbe"
+	lobby_probe.position = Vector3(0.0, 1.8, -8.0)
+	lobby_probe.size = Vector3(38.0, 12.0, 48.0)
+	lobby_probe.max_distance = 35.0
+	lobby_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	lobby_probe.box_projection = true
+	stage.add_child(lobby_probe)
 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(3.5, 4.0, 5.0)
