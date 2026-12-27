@@ -1,25 +1,40 @@
 extends CanvasLayer
 
+# HUD compacto para FPS mobile: leitura rápida, áreas de toque grandes e sem sobreposição.
 var health_bar: ProgressBar
 var health_text: Label
 var ammo_text: Label
+var reserve_text: Label
 var score_text: Label
 var player: Node3D
 var move_x: float = 0.0
 var move_y: float = 0.0
+var firing: bool = false
+var fire_repeat: float = 0.0
+
+const TEXT_MAIN := Color(0.94, 0.97, 0.94)
+const TEXT_MUTED := Color(0.60, 0.69, 0.66)
+const ACCENT := Color(0.70, 0.91, 0.47)
+const PANEL := Color(0.025, 0.045, 0.047, 0.88)
 
 func _ready() -> void:
 	add_to_group("hud")
 	_build_hud()
 	call_deferred("_find_player")
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		var hp: int = int(player.get("health"))
 		health_bar.value = hp
-		health_text.text = "VIDA  %03d" % hp
-		ammo_text.text = "%02d  /  %03d" % [int(player.get("ammo")), int(player.get("reserve_ammo"))]
+		health_text.text = "%03d" % hp
+		ammo_text.text = "%02d" % int(player.get("ammo"))
+		reserve_text.text = "/ %03d" % int(player.get("reserve_ammo"))
 		score_text.text = "%03d" % int(player.get("score"))
+	if firing:
+		fire_repeat -= delta
+		if fire_repeat <= 0.0:
+			_fire()
+			fire_repeat = 0.11
 
 func _find_player() -> void:
 	var players := get_tree().get_nodes_in_group("players")
@@ -32,56 +47,80 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
-	var top := _panel(root, 0.025, 0.025, 0.34, 0.15)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 3)
-	top.add_child(info)
-	var title := _label("TREINO  /  FAZENDA", 13, Color(0.54, 0.88, 0.72))
-	info.add_child(title)
-	health_text = _label("VIDA  100", 14, Color(0.94, 0.96, 0.91))
-	info.add_child(health_text)
+	# Vida: bloco superior esquerdo, compacto e legível.
+	var vitals := _panel(root, 0.025, 0.025, 0.31, 0.145)
+	var vitals_box := VBoxContainer.new()
+	vitals_box.add_theme_constant_override("separation", 4)
+	vitals.add_child(vitals_box)
+	var vitals_header := HBoxContainer.new()
+	vitals_box.add_child(vitals_header)
+	vitals_header.add_child(_label("●  SAÚDE", 11, ACCENT))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vitals_header.add_child(spacer)
+	health_text = _label("100", 19, TEXT_MAIN)
+	vitals_header.add_child(health_text)
 	health_bar = ProgressBar.new()
 	health_bar.max_value = 100
 	health_bar.value = 100
-	health_bar.custom_minimum_size = Vector2(0, 10)
+	health_bar.custom_minimum_size = Vector2(0, 9)
 	health_bar.show_percentage = false
-	info.add_child(health_bar)
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.12, 0.17, 0.16, 1)
+	bar_bg.set_corner_radius_all(5)
+	health_bar.add_theme_stylebox_override("background", bar_bg)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = ACCENT
+	bar_fill.set_corner_radius_all(5)
+	health_bar.add_theme_stylebox_override("fill", bar_fill)
+	vitals_box.add_child(health_bar)
 
-	var score_panel := _panel(root, 0.82, 0.025, 0.975, 0.105)
-	var score_row := HBoxContainer.new()
-	score_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	score_panel.add_child(score_row)
-	score_row.add_child(_label("PONTOS  ", 13, Color(0.58, 0.68, 0.67)))
-	score_text = _label("000", 18, Color(0.95, 0.91, 0.72))
-	score_row.add_child(score_text)
+	# Pontuação no canto superior direito.
+	var score_panel := _panel(root, 0.84, 0.025, 0.975, 0.115)
+	var score_box := VBoxContainer.new()
+	score_box.add_theme_constant_override("separation", 0)
+	score_box.add_child(_label("PONTUAÇÃO", 9, TEXT_MUTED))
+	score_text = _label("000", 22, TEXT_MAIN)
+	score_box.add_child(score_text)
+	score_panel.add_child(score_box)
 
-	var reticle := Label.new()
-	reticle.text = "＋"
-	reticle.set_anchors_preset(Control.PRESET_CENTER)
-	reticle.position = Vector2(-14, -22)
-	reticle.size = Vector2(28, 44)
-	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	reticle.add_theme_font_size_override("font_size", 25)
-	reticle.add_theme_color_override("font_color", Color(0.92, 0.96, 0.88, 0.9))
-	root.add_child(reticle)
+	# Mira fina, com quatro segmentos e centro livre.
+	var crosshair := Control.new()
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-13, -13)
+	crosshair.size = Vector2(26, 26)
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(crosshair)
+	_add_crosshair_line(crosshair, Vector2(11, 0), Vector2(4, 2))
+	_add_crosshair_line(crosshair, Vector2(11, 24), Vector2(4, 2))
+	_add_crosshair_line(crosshair, Vector2(0, 11), Vector2(2, 4))
+	_add_crosshair_line(crosshair, Vector2(24, 11), Vector2(2, 4))
 
-	var ammo_panel := _panel(root, 0.78, 0.86, 0.975, 0.96)
-	ammo_text = _label("30  /  120", 21, Color(0.97, 0.94, 0.82))
-	ammo_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ammo_panel.add_child(ammo_text)
+	# Munição no rodapé direito.
+	var ammo_panel := _panel(root, 0.79, 0.895, 0.975, 0.975)
+	var ammo_box := HBoxContainer.new()
+	ammo_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	ammo_box.add_theme_constant_override("separation", 5)
+	ammo_panel.add_child(ammo_box)
+	ammo_text = _label("30", 27, TEXT_MAIN)
+	ammo_box.add_child(ammo_text)
+	reserve_text = _label("/ 120", 13, TEXT_MUTED)
+	reserve_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ammo_box.add_child(reserve_text)
 
-	# Large, visible four-way movement pad for touch screens.
-	_make_move_button(root, "▲", 0.105, 0.70, Vector2(58, 58), Vector2(0, -1))
-	_make_move_button(root, "◀", 0.035, 0.79, Vector2(58, 58), Vector2(-1, 0))
-	_make_move_button(root, "▼", 0.105, 0.88, Vector2(58, 58), Vector2(0, 1))
-	_make_move_button(root, "▶", 0.175, 0.79, Vector2(58, 58), Vector2(1, 0))
+	# Direcional com botões grandes para o polegar esquerdo.
+	_make_move_button(root, "▲", 0.105, 0.705, Vector2(54, 54), Vector2(0, -1))
+	_make_move_button(root, "◀", 0.035, 0.795, Vector2(54, 54), Vector2(-1, 0))
+	_make_move_button(root, "▼", 0.105, 0.885, Vector2(54, 54), Vector2(0, 1))
+	_make_move_button(root, "▶", 0.175, 0.795, Vector2(54, 54), Vector2(1, 0))
 
-	var fire := _make_action_button(root, "ATIRAR", 0.83, 0.68, 0.975, 0.82, true)
-	fire.pressed.connect(_fire)
-	var reload := _make_action_button(root, "RECARREGAR", 0.78, 0.965, 0.975, 1.0, false)
+	# Ação principal em destaque; recarga e salto ficam acima dela.
+	var fire := _make_action_button(root, "ATIRAR", 0.835, 0.70, 0.975, 0.835, true, 16)
+	fire.button_down.connect(_start_firing)
+	fire.button_up.connect(_stop_firing)
+	var reload := _make_action_button(root, "RECARREGAR", 0.79, 0.845, 0.975, 0.89, false, 11)
 	reload.pressed.connect(_reload)
-	var jump := _make_action_button(root, "PULAR", 0.65, 0.84, 0.77, 0.96, false)
+	var jump := _make_action_button(root, "PULAR", 0.655, 0.835, 0.765, 0.90, false, 11)
 	jump.pressed.connect(_jump)
 
 func _panel(root: Control, left: float, top: float, right: float, bottom: float) -> PanelContainer:
@@ -91,14 +130,14 @@ func _panel(root: Control, left: float, top: float, right: float, bottom: float)
 	panel.anchor_right = right
 	panel.anchor_bottom = bottom
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.018, 0.035, 0.037, 0.82)
-	style.border_color = Color(0.28, 0.52, 0.40, 0.85)
+	style.bg_color = PANEL
+	style.border_color = Color(0.31, 0.43, 0.36, 0.78)
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(9)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 6
-	style.content_margin_bottom = 6
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 11
+	style.content_margin_right = 11
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
 	panel.add_theme_stylebox_override("panel", style)
 	root.add_child(panel)
 	return panel
@@ -110,6 +149,14 @@ func _label(value: String, font_size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	return label
 
+func _add_crosshair_line(parent: Control, pos: Vector2, line_size: Vector2) -> void:
+	var line := ColorRect.new()
+	line.position = pos
+	line.size = line_size
+	line.color = Color(0.92, 0.98, 0.89, 0.92)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+
 func _make_move_button(root: Control, caption: String, left: float, top: float, button_size: Vector2, direction: Vector2) -> void:
 	var button := Button.new()
 	button.text = caption
@@ -119,13 +166,13 @@ func _make_move_button(root: Control, caption: String, left: float, top: float, 
 	button.anchor_bottom = top
 	button.offset_right = button_size.x
 	button.offset_bottom = button_size.y
-	button.add_theme_font_size_override("font_size", 25)
-	_style_button(button, true)
+	button.add_theme_font_size_override("font_size", 21)
+	_style_button(button, false)
 	button.button_down.connect(_move_pressed.bind(direction))
 	button.button_up.connect(_move_released.bind(direction))
 	root.add_child(button)
 
-func _make_action_button(root: Control, caption: String, left: float, top: float, right: float, bottom: float, primary: bool) -> Button:
+func _make_action_button(root: Control, caption: String, left: float, top: float, right: float, bottom: float, primary: bool, font_size: int) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.anchor_left = left
@@ -136,38 +183,53 @@ func _make_action_button(root: Control, caption: String, left: float, top: float
 	button.offset_top = 2
 	button.offset_right = -2
 	button.offset_bottom = -2
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", font_size)
 	_style_button(button, primary)
 	root.add_child(button)
 	return button
 
 func _style_button(button: Button, primary: bool) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.30, 0.24, 0.92) if primary else Color(0.045, 0.12, 0.12, 0.88)
-	style.border_color = Color(0.45, 0.78, 0.57, 0.95) if primary else Color(0.28, 0.48, 0.42, 0.9)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	button.add_theme_stylebox_override("normal", style)
-	var pressed: StyleBoxFlat = style.duplicate()
-	pressed.bg_color = Color(0.22, 0.48, 0.34, 0.98)
+	button.focus_mode = Control.FOCUS_NONE
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.25, 0.39, 0.22, 0.94) if primary else Color(0.025, 0.055, 0.055, 0.88)
+	normal.border_color = Color(0.72, 0.91, 0.49, 0.98) if primary else Color(0.36, 0.49, 0.41, 0.88)
+	normal.set_border_width_all(2 if primary else 1)
+	normal.set_corner_radius_all(14)
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed: StyleBoxFlat = normal.duplicate()
+	pressed.bg_color = Color(0.38, 0.56, 0.29, 1.0)
 	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_color_override("font_color", Color(0.96, 0.98, 0.91))
+	var hover: StyleBoxFlat = normal.duplicate()
+	hover.bg_color = normal.bg_color.lightened(0.12)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_color_override("font_color", TEXT_MAIN)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
 
 func _move_pressed(direction: Vector2) -> void:
-	move_x = direction.x if direction.x != 0.0 else move_x
-	move_y = direction.y if direction.y != 0.0 else move_y
+	if direction.x != 0.0:
+		move_x = direction.x
+	if direction.y != 0.0:
+		move_y = direction.y
 	_update_move()
 
 func _move_released(direction: Vector2) -> void:
-	if direction.x != 0.0:
+	if direction.x != 0.0 and move_x == direction.x:
 		move_x = 0.0
-	if direction.y != 0.0:
+	if direction.y != 0.0 and move_y == direction.y:
 		move_y = 0.0
 	_update_move()
 
 func _update_move() -> void:
 	if is_instance_valid(player):
 		player.touch_move = Vector2(move_x, move_y).limit_length(1.0)
+
+func _start_firing() -> void:
+	firing = true
+	fire_repeat = 0.0
+	_fire()
+
+func _stop_firing() -> void:
+	firing = false
 
 func _fire() -> void:
 	if is_instance_valid(player):
