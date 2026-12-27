@@ -3,8 +3,8 @@ name: Import licensed nature and PBR assets
 on:
   workflow_dispatch:
   push:
-    paths:
-      - ".github/workflows/import-licensed-nature-assets.yml"
+    branches:
+      - terrain3d-v1.1.0-android-test-2
 
 permissions:
   contents: write
