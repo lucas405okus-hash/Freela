@@ -6,6 +6,9 @@ var health_text: Label
 var ammo_text: Label
 var reserve_text: Label
 var score_text: Label
+var elimination_label: Label
+var hit_marker_label: Label
+var hit_marker_timer: float = 0.0
 var player: Node3D
 var move_x: float = 0.0
 var move_y: float = 0.0
@@ -23,6 +26,10 @@ func _ready() -> void:
 	call_deferred("_find_player")
 
 func _process(delta: float) -> void:
+	if hit_marker_timer > 0.0:
+		hit_marker_timer -= delta
+		if hit_marker_timer <= 0.0 and is_instance_valid(hit_marker_label):
+			hit_marker_label.visible = false
 	if is_instance_valid(player):
 		var hp: int = int(player.get("health"))
 		health_bar.value = hp
@@ -95,6 +102,21 @@ func _build_hud() -> void:
 	_add_crosshair_line(crosshair, Vector2(11, 24), Vector2(4, 2))
 	_add_crosshair_line(crosshair, Vector2(0, 11), Vector2(2, 4))
 	_add_crosshair_line(crosshair, Vector2(24, 11), Vector2(2, 4))
+
+	elimination_label = _label("ELIMINADO", 30, Color(1.0, 0.78, 0.62))
+	elimination_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	elimination_label.set_anchors_preset(Control.PRESET_CENTER)
+	elimination_label.position = Vector2(-150, 58)
+	elimination_label.size = Vector2(300, 48)
+	elimination_label.visible = false
+	root.add_child(elimination_label)
+	hit_marker_label = _label("×", 30, Color(0.95, 0.96, 0.85))
+	hit_marker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hit_marker_label.set_anchors_preset(Control.PRESET_CENTER)
+	hit_marker_label.position = Vector2(-12, -34)
+	hit_marker_label.size = Vector2(24, 28)
+	hit_marker_label.visible = false
+	root.add_child(hit_marker_label)
 
 	# Munição no rodapé direito.
 	var ammo_panel := _panel(root, 0.79, 0.895, 0.975, 0.975)
@@ -246,3 +268,13 @@ func _jump() -> void:
 func set_score(value: int) -> void:
 	if is_instance_valid(score_text):
 		score_text.text = "%03d" % value
+
+func show_eliminated() -> void:
+	if is_instance_valid(elimination_label):
+		elimination_label.visible = true
+	firing = false
+
+func show_hit_marker() -> void:
+	if is_instance_valid(hit_marker_label):
+		hit_marker_label.visible = true
+		hit_marker_timer = 0.12
