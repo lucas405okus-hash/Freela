@@ -37,6 +37,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb mesa-utils python3-pil
 
+      - name: Convert compressed rifle GLB for Godot compatibility
+        run: |
+          set -euo pipefail
+          npx --yes @gltf-transform/cli dequantize assets/weapons/first_person_rifle.glb /tmp/first_person_rifle.gltf.glb
+          test -s /tmp/first_person_rifle.gltf.glb
+          mv /tmp/first_person_rifle.gltf.glb assets/weapons/first_person_rifle.glb
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
