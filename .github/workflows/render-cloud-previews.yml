@@ -1,0 +1,83 @@
+name: Freela FPS - real Godot screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - godot-cloud-build
+    paths:
+      - ".github/workflows/render-cloud-previews.yml"
+      - "scripts/**"
+      - "scenes/**"
+      - "project.godot"
+      - "assets/**"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout cloud build branch
+        uses: actions/checkout@v4
+        with:
+          ref: godot-cloud-build
+          lfs: true
+
+      - name: Install Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+
+      - name: Install software renderer and image verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-utils python3-pil
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Capture lobby
+        run: |
+          mkdir -p /tmp/freela-previews
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/lobby.png 120
+
+      - name: Capture actual gameplay
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 150
+
+      - name: Capture civilian character models
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_characters.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/characters.png 120
+
+      - name: Capture imported rifle
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/rifle.png 120
+
+      - name: Verify rendered images
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for name in ("lobby", "gameplay", "characters", "rifle"):
+              path = Path(f"/tmp/freela-previews/{name}.png")
+              assert path.is_file() and path.stat().st_size > 10000, f"missing/empty: {path}"
+              im = Image.open(path).convert("RGB")
+              assert im.width >= 640 and im.height >= 360, (name, im.size)
+              extrema = im.getextrema()
+              spread = max(hi for lo, hi in extrema) - min(lo for lo, hi in extrema)
+              assert spread > 8, (name, extrema)
+              print(f"{name}: {im.width}x{im.height}, {path.stat().st_size} bytes")
+          PY
+
+      - name: Upload real screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreelaFPS-Real-Previews
+          path: /tmp/freela-previews/*.png
+          if-no-files-found: error
+          retention-days: 14
