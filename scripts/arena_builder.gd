@@ -79,7 +79,7 @@ func _mat(color: Color, roughness: float) -> StandardMaterial3D:
 
 func _build_ground() -> void:
 	# A real subdivided heightfield mesh: gentle rolling farmland instead of a flat box.
-	var resolution := 80
+	var resolution := 112
 	var extent := 28.0
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -157,11 +157,11 @@ func _terrain_material() -> Material:
 		var roughness_map: Texture2D = load(roughness_path) as Texture2D
 		if albedo != null and normal != null and roughness_map != null:
 			var material := StandardMaterial3D.new()
-			material.albedo_color = Color(0.68, 0.76, 0.53, 1.0)
+			material.albedo_color = Color(0.88, 0.86, 0.76, 1.0)
 			material.albedo_texture = albedo
 			material.normal_enabled = true
 			material.normal_texture = normal
-			material.normal_scale = 0.72
+			material.normal_scale = 0.48
 			material.roughness_texture = roughness_map
 			material.roughness = 1.0
 			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -178,9 +178,9 @@ func _build_grass_detail() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for angle in [0.0, PI / 3.0, 2.0 * PI / 3.0]:
-		var left := Vector3(-0.055, 0.0, 0.0).rotated(Vector3.UP, angle)
-		var right := Vector3(0.055, 0.0, 0.0).rotated(Vector3.UP, angle)
-		var top_left := left + Vector3(0.0, 0.34, 0.0)
+		var left := Vector3(-0.075, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var right := Vector3(0.075, 0.0, 0.0).rotated(Vector3.UP, angle)
+		var top_left := left + Vector3(0.0, 0.42, 0.0)
 		var top_right := right + Vector3(0.0, 0.34, 0.0)
 		surface.add_vertex(left)
 		surface.add_vertex(right)
@@ -195,13 +195,13 @@ func _build_grass_detail() -> void:
 shader_type spatial;
 render_mode cull_disabled;
 void vertex() {
-	float height_factor = clamp(VERTEX.y / 0.34, 0.0, 1.0);
+	float height_factor = clamp(VERTEX.y / 0.42, 0.0, 1.0);
 	float phase = TIME * 1.45 + float(INSTANCE_ID) * 0.17 + VERTEX.z * 2.0;
-	VERTEX.x += sin(phase) * 0.022 * height_factor;
-	VERTEX.z += cos(phase * 0.83) * 0.012 * height_factor;
+	VERTEX.x += sin(phase) * 0.032 * height_factor;
+	VERTEX.z += cos(phase * 0.83) * 0.018 * height_factor;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb * vec3(0.48, 0.62, 0.34);
+	ALBEDO = COLOR.rgb * vec3(0.38, 0.48, 0.27);
 	ROUGHNESS = 1.0;
 }
 """
@@ -213,7 +213,7 @@ void fragment() {
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
 	multi.mesh = blade_mesh
-	multi.instance_count = 1500
+	multi.instance_count = 2600
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81427
 	for i in range(multi.instance_count):
