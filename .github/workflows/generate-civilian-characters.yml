@@ -28,32 +28,37 @@ jobs:
           node-version: "22"
           cache: ""
 
-      - name: Generate rigged civilian characters with Ara 3D Gen
+      - name: Generate four everyday civilian presets with Ara 3D Gen
         run: |
-          npx --yes ara3d export \
-            --random 4101-4108 \
-            --detail medium \
-            --animations locomotion,shooter \
-            --weapon rifle \
-            --formats glb \
-            --out /tmp/freela-civilians
+          mkdir -p /tmp/freela-civilians
+          for preset in "The Gamer" "The DJ" "The Photographer" "The Resort Guest"; do
+            slug=$(echo "$preset" | tr '[:upper:] ' '[:lower:]_')
+            npx --yes ara3d export \
+              --preset "$preset" \
+              --detail medium \
+              --animations locomotion,shooter \
+              --weapon rifle \
+              --formats glb \
+              --out "/tmp/freela-civilians/$slug"
+          done
 
       - name: Install generated models in the game
         run: |
           mkdir -p assets/characters/generated
-          # Keep the four lightest generated models so the mobile build does not ship an outlier 28 MB character.
-          mapfile -t models < <(find /tmp/freela-civilians -type f -name '*.glb' -printf '%s\t%p\n' | sort -n | head -4 | cut -f2-)
-          if [ "${#models[@]}" -lt 4 ]; then
-            echo "Expected at least four GLB characters, found ${#models[@]}"
-            find /tmp/freela-civilians -maxdepth 3 -type f -print
-            exit 1
-          fi
+          presets=("the_gamer" "the_dj" "the_photographer" "the_resort_guest")
           for index in 0 1 2 3; do
             number=$((index + 1))
-            cp "${models[$index]}" "assets/characters/generated/civilian_0${number}.glb"
+            mapfile -t models < <(find "/tmp/freela-civilians/${presets[$index]}" -type f -name '*.glb' | sort)
+            if [ "${#models[@]}" -lt 1 ]; then
+              echo "No GLB exported for ${presets[$index]}"
+              find /tmp/freela-civilians -maxdepth 4 -type f -print
+              exit 1
+            fi
+            cp "${models[0]}" "assets/characters/generated/civilian_0${number}.glb"
           done
           cat > assets/characters/generated/ASSET_LICENSES.md <<'EOF'
           # Generated civilian characters
+          - Everyday civilian presets: The Gamer, The DJ, The Photographer and The Resort Guest.
           - Generated with Ara 3D Gen (MIT-licensed generator): https://github.com/olatunde85/3d-gen
           - Character base data and included character assets: MakeHuman CC0 1.0.
           - Ara 3D Gen states that exported characters may be used commercially without attribution.
