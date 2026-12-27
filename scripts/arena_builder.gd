@@ -400,6 +400,10 @@ func _build_bushes() -> void:
 	for i in range(20):
 		var x := rng.randf_range(-23.0, 23.0)
 		var z := rng.randf_range(-22.0, 22.0)
+		var near_barn := Vector2(x + 13.0, z + 8.0).length() < 7.0
+		var near_hay_barn := Vector2(x - 13.0, z - 8.0).length() < 5.5
+		if near_barn or near_hay_barn or absf(z - (-0.34 * x - 2.5)) < 2.4:
+			continue
 		var ground_y := _terrain_height(x, z)
 		if bush_scene != null:
 			var bush := bush_scene.instantiate() as Node3D
