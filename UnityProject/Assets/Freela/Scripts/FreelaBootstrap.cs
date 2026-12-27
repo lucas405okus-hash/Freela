@@ -98,14 +98,39 @@ namespace Freela
 
         private void BuildRoad()
         {
-            var road = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            road.name = "Winding_Dirt_Track";
-            road.transform.position = new Vector3(0f, 0.10f, 0f);
-            road.transform.localScale = new Vector3(0.19f, 1f, 7.5f);
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            mat.color = new Color(0.31f, 0.25f, 0.17f);
-            mat.SetFloat("_Smoothness", 0.08f);
-            road.GetComponent<Renderer>().sharedMaterial = mat;
+            const int segments = 120;
+            const float halfWidth = 3.2f;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[segments * 6];
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                float z = -52f + t * 104f;
+                float x = Mathf.Sin(z * 0.047f) * 7.5f + Mathf.Sin(z * 0.11f) * 1.4f;
+                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f + 0.10f;
+                int v = i * 2;
+                vertices[v] = new Vector3(x - halfWidth, y, z);
+                vertices[v + 1] = new Vector3(x + halfWidth, y, z);
+                uv[v] = new Vector2(0f, t * 18f);
+                uv[v + 1] = new Vector2(1f, t * 18f);
+                if (i < segments)
+                {
+                    int q = i * 6;
+                    triangles[q] = v; triangles[q + 1] = v + 2; triangles[q + 2] = v + 1;
+                    triangles[q + 3] = v + 1; triangles[q + 4] = v + 2; triangles[q + 5] = v + 3;
+                }
+            }
+            var mesh = new Mesh { name = "Winding_Dirt_Road_Mesh" };
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals();
+            var road = new GameObject("Winding_Dirt_Track");
+            road.transform.SetParent(transform, false);
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.color = new Color(0.35f, 0.28f, 0.19f);
+            material.SetFloat("_Smoothness", 0.07f);
+            road.AddComponent<MeshRenderer>().sharedMaterial = material;
+            road.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
         private void BuildGrass()
@@ -233,6 +258,14 @@ namespace Freela
             await LoadModel("FreelaAssets/Characters/civilian_01.glb", environmentRoot, new Vector3(5f, 0f, -4f), Vector3.one, new Vector3(0f, 150f, 0f));
             await LoadModel("FreelaAssets/Characters/civilian_02.glb", environmentRoot, new Vector3(-7f, 0f, 8f), Vector3.one, new Vector3(0f, -40f, 0f));
             await LoadModel("FreelaAssets/Structures/open_hay_barn.glb", environmentRoot, new Vector3(-18f, 0f, 22f), Vector3.one * 1.8f, new Vector3(0f, 18f, 0f));
+            for (int i = 0; i < 12; i++)
+            {
+                float x = UnityEngine.Random.Range(-42f, 42f);
+                float z = UnityEngine.Random.Range(-42f, 42f);
+                if (Mathf.Abs(x) < 7f && z > -30f && z < 22f) continue;
+                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f;
+                await LoadModel("FreelaAssets/Nature/blueberry_bush.glb", environmentRoot, new Vector3(x, y, z), Vector3.one * UnityEngine.Random.Range(0.65f, 1.15f), new Vector3(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+            }
         }
 
         private async Task LoadModel(string relativePath, Transform parent, Vector3 position, Vector3 scale, Vector3 rotation)
