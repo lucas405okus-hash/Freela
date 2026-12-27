@@ -1,0 +1,76 @@
+name: Freela FPS - live visual monitor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+  push:
+    branches:
+      - terrain3d-map-lab
+    paths:
+      - ".github/workflows/freela-live-monitor.yml"
+      - "scripts/**"
+      - "scenes/**"
+      - "project.godot"
+      - "assets/**"
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Terrain3D lab
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-map-lab
+          lfs: true
+      - name: Install Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+      - name: Install software renderer and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-pil
+      - name: Convert compressed rifle GLB
+        run: |
+          set -euo pipefail
+          npx --yes @gltf-transform/cli dequantize assets/weapons/first_person_rifle.glb /tmp/first_person_rifle.gltf.glb
+          test -s /tmp/first_person_rifle.gltf.glb
+          mv /tmp/first_person_rifle.gltf.glb assets/weapons/first_person_rifle.glb
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Render real game views
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/freela-live
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-live/gameplay.png 90
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-live/lobby.png 90
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_operator.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-live/operator.png 90
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-live/rifle.png 90
+      - name: Verify images are real and non-empty
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for name in ("gameplay", "lobby", "operator", "rifle"):
+              p=Path("/tmp/freela-live")/(name+".png")
+              assert p.exists() and p.stat().st_size > 10000, f"Missing/empty {p}"
+              im=Image.open(p)
+              assert im.width >= 640 and im.height >= 360, (name, im.size)
+              print(name, im.size, p.stat().st_size)
+          PY
+      - name: Upload diagnostic screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: freela-live-screenshots
+          path: /tmp/freela-live/*.png
+          retention-days: 7
+      - name: Publish latest capture set
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="freela-live-${GITHUB_RUN_ID}"
+          gh release create "$TAG" /tmp/freela-live/*.png --title "Freela FPS live capture ${GITHUB_RUN_NUMBER}" --notes "Godot 4.8 screenshots from terrain3d-map-lab at ${GITHUB_SHA}."
