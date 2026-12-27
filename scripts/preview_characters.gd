@@ -36,12 +36,12 @@ func _setup_stage() -> void:
 	env.background_color = Color(0.075, 0.105, 0.12)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.68, 0.76, 0.72)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 1.05
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -28, 0)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	add_child(sun)
 	var floor := MeshInstance3D.new()
@@ -55,8 +55,8 @@ func _setup_stage() -> void:
 	floor.position = Vector3(0, -0.94, 0)
 	add_child(floor)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 2.25, 12.8)
-	camera.fov = 48
+	camera.position = Vector3(0, 1.9, 8.2)
+	camera.fov = 38
 	add_child(camera)
 	camera.look_at(Vector3(0, 0.15, 0), Vector3.UP)
 	camera.current = true
