@@ -2,6 +2,11 @@ name: Import licensed nature and PBR assets
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - '.github/workflows/import-licensed-nature-assets.yml'
 
 permissions:
   contents: write
@@ -23,6 +28,12 @@ jobs:
           curl -fL "${base}_nor_gl_2k.jpg" -o assets/pbr/forest_ground/normal_gl.jpg
           curl -fL "${base}_rough_2k.jpg" -o assets/pbr/forest_ground/roughness.jpg
           file assets/pbr/forest_ground/*.jpg
+      - name: Download CC0 realistic first-person rifle
+        run: |
+          mkdir -p assets/weapons
+          curl -fL --retry 4 --retry-delay 2 https://tevy.dev/models/assault-rifle/v1/lod1.glb -o assets/weapons/first_person_rifle.glb
+          test "$(stat -c%s assets/weapons/first_person_rifle.glb)" -gt 100000
+          file assets/weapons/first_person_rifle.glb
       - name: Fetch CC0 Quaternius nature models
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git /tmp/quaternius
@@ -48,6 +59,9 @@ jobs:
             these models as CC0-1.0.
             Source: https://quaternius.com/packs/ultimatenature.html
             License evidence: https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md
+          - First-person rifle: original Assault Rifle carbine by Tevy, CC0 1.0.
+            Source/model: https://tevy.dev/models/assault-rifle
+            LOD1 model (12,614 triangles), 1.1 MB GLB.
           EOF
       - name: Commit imported assets
         run: |
