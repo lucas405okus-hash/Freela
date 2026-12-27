@@ -235,10 +235,10 @@ namespace Freela
 
         private async Task LoadModel(string relativePath, Transform parent, Vector3 position, Vector3 scale, Vector3 rotation)
         {
-            string path = Path.Combine(Application.streamingAssetsPath, relativePath);
-            if (!File.Exists(path)) { Debug.LogWarning("Asset not found: " + path); return; }
+            string path = Application.streamingAssetsPath.TrimEnd('/', '\\\\') + "/" + relativePath;
             var gltf = new GltfImport();
-            bool loaded = await gltf.Load(new Uri(path).AbsoluteUri);
+            // GLTFast resolves StreamingAssets URLs through UnityWebRequest, including Android APK and WebGL.
+            bool loaded = await gltf.Load(path);
             if (!loaded) { Debug.LogWarning("GLB import failed: " + relativePath); return; }
             var instance = new GameObject(Path.GetFileNameWithoutExtension(relativePath));
             instance.transform.SetParent(parent, false);
