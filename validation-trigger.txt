@@ -1,0 +1,1 @@
+Trigger Godot validation after arena_builder indentation fix.
