@@ -29,8 +29,18 @@ func _ready() -> void:
 	_build_civilian()
 
 func _build_civilian() -> void:
-	if operator_model_scene != null:
-		var instance := operator_model_scene.instantiate()
+	var model_paths := [
+		"res://assets/characters/generated/civilian_01.glb",
+		"res://assets/characters/generated/civilian_02.glb",
+		"res://assets/characters/generated/civilian_03.glb",
+		"res://assets/characters/generated/civilian_04.glb"
+	]
+	var chosen_index := int(absf(global_position.x * 97.0 + global_position.z * 131.0)) % model_paths.size()
+	var packed := operator_model_scene
+	if packed == null:
+		packed = load(model_paths[chosen_index]) as PackedScene
+	if packed != null:
+		var instance := packed.instantiate()
 		if instance is Node3D:
 			operator_visual = instance as Node3D
 			operator_visual.name = "CivilianCharacter"
@@ -42,11 +52,10 @@ func _build_civilian() -> void:
 			return
 		instance.queue_free()
 
-	# Temporary civilian placeholder: casual clothes, no helmet or weapon.
+	# Fallback only: used if the generated, licensed GLB files are not present.
 	var shirt := _material(Color(0.18, 0.34, 0.48))
 	var trousers := _material(Color(0.12, 0.15, 0.19))
 	var skin := _material(Color(0.72, 0.53, 0.39))
-	var shoes := _material(Color(0.055, 0.06, 0.065))
 	var torso := CapsuleMesh.new()
 	torso.radius = 0.34
 	torso.height = 0.82
@@ -60,9 +69,6 @@ func _build_civilian() -> void:
 		leg.radius = 0.13
 		leg.height = 0.72
 		_add_mesh(leg, Vector3(side * 0.14, -0.91, 0), trousers)
-		var shoe := BoxMesh.new()
-		shoe.size = Vector3(0.2, 0.12, 0.32)
-		_add_mesh(shoe, Vector3(side * 0.14, -1.28, -0.045), shoes)
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
@@ -76,18 +82,19 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
 func _play_animation(preferred: StringName) -> void:
 	if animation_player == null:
 		return
-	var library := animation_player.get_animation_library(&"")
-	if library == null:
-		return
-	var chosen := preferred
-	if not library.has_animation(chosen):
-		for candidate in [&"Idle", &"idle", &"Walk", &"walk", &"Run", &"run"]:
-			if library.has_animation(candidate):
-				chosen = candidate
-				break
-	if library.has_animation(chosen) and chosen != active_animation:
-		animation_player.play(chosen)
-		active_animation = chosen
+	var wanted: Array[String] = []
+	if preferred == &"Idle":
+		wanted = ["rifle_idle", "idle"]
+	else:
+		wanted = ["rifle_run", "run", "walk"]
+	for candidate in wanted:
+		for clip in animation_player.get_animation_list():
+			var clip_name := String(clip).to_lower()
+			if clip_name.contains(candidate):
+				if clip != active_animation:
+					animation_player.play(clip)
+					active_animation = clip
+				return
 
 func _add_mesh(mesh: Mesh, local_pos: Vector3, material: Material) -> void:
 	var instance := MeshInstance3D.new()
