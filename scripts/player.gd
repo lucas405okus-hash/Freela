@@ -31,6 +31,7 @@ var reload_audio: AudioStreamPlayer
 var footstep_streams: Array[AudioStream] = []
 var footstep_timer: float = 0.0
 var is_reloading: bool = false
+var is_eliminated: bool = false
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -96,6 +97,10 @@ func _handle_screen_drag(event: InputEventScreenDrag) -> void:
 		head.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+	if is_eliminated:
+		velocity = Vector3.ZERO
+		move_and_slide()
+		return
 	fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 	if is_instance_valid(muzzle_light):
 		muzzle_light.light_energy = move_toward(muzzle_light.light_energy, 0.0, delta * 18.0)
@@ -132,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	_update_footsteps(delta)
 
 func shoot() -> void:
-	if fire_cooldown > 0.0 or ammo <= 0 or is_reloading:
+	if is_eliminated or fire_cooldown > 0.0 or ammo <= 0 or is_reloading:
 		return
 	fire_cooldown = 0.105
 	ammo -= 1
@@ -159,13 +164,16 @@ func shoot() -> void:
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(25)
-		score += 1
-		get_tree().call_group("hud", "set_score", score)
+		var eliminated_target: bool = hit.collider.take_damage(25)
+		if eliminated_target:
+			score += 1
+			get_tree().call_group("hud", "set_score", score)
+		else:
+			get_tree().call_group("hud", "show_hit_marker")
 
 
 func reload_weapon() -> void:
-	if is_reloading or ammo >= 30 or reserve_ammo <= 0:
+	if is_eliminated or is_reloading or ammo >= 30 or reserve_ammo <= 0:
 		return
 	is_reloading = true
 	var needed := 30 - ammo
@@ -271,9 +279,15 @@ func _weapon_box(node_name: String, size: Vector3, pos: Vector3, material: Mater
 	weapon_root.add_child(visual)
 
 func take_damage(amount: int) -> void:
+	if is_eliminated or amount <= 0:
+		return
 	health = maxi(health - amount, 0)
 	print("Vida do jogador: ", health)
 	if health == 0:
+		is_eliminated = true
+		is_reloading = false
+		velocity = Vector3.ZERO
+		get_tree().call_group("hud", "show_eliminated")
 		print("Você foi eliminado! Reinicie a partida para jogar novamente.")
 
 
