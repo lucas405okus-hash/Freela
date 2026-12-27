@@ -6,6 +6,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 
 namespace Freela
 {
@@ -167,7 +169,7 @@ namespace Freela
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
-            if (FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            if (FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             CreateText(canvas.transform, "FREELA FPS  |  TREINO", 26, new Vector2(0.02f, 0.95f), new Vector2(0.35f, 0.99f), TextAnchor.MiddleLeft);
             CreateText(canvas.transform, "VIDA  100     MUNIÇÃO  30 / 120", 24, new Vector2(0.34f, 0.02f), new Vector2(0.68f, 0.08f), TextAnchor.MiddleCenter);
             CreatePanel(canvas.transform, "Move_Joystick", new Vector2(0.03f, 0.08f), new Vector2(0.23f, 0.38f), new Color(1, 1, 1, 0.12f)).AddComponent<VirtualJoystick>();
@@ -267,15 +269,21 @@ namespace Freela
             if (body == null || view == null) return;
             float dt = Time.deltaTime;
             Vector2 move = VirtualJoystick.Value;
-            if (move.sqrMagnitude < 0.001f) move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            if (move.sqrMagnitude < 0.001f && Keyboard.current != null)
+            {
+                float x = (Keyboard.current.dKey.isPressed ? 1f : 0f) - (Keyboard.current.aKey.isPressed ? 1f : 0f);
+                float y = (Keyboard.current.wKey.isPressed ? 1f : 0f) - (Keyboard.current.sKey.isPressed ? 1f : 0f);
+                move = new Vector2(x, y).normalized;
+            }
             Vector2 look = LookPad.ConsumeDelta();
-            if (look.sqrMagnitude < 0.001f && Input.GetMouseButton(1)) look = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 12f;
+            if (look.sqrMagnitude < 0.001f && Mouse.current != null && Mouse.current.rightButton.isPressed)
+                look = Mouse.current.delta.ReadValue() * 0.12f;
             transform.Rotate(Vector3.up, look.x * 0.12f, Space.World);
             pitch = Mathf.Clamp(pitch - look.y * 0.12f, -82f, 82f);
             view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             Vector3 direction = transform.right * move.x + transform.forward * move.y;
             if (direction.sqrMagnitude > 1f) direction.Normalize();
-            float speed = Input.GetKey(KeyCode.LeftShift) ? 7.2f : 4.8f;
+            float speed = (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) ? 7.2f : 4.8f;
             if (body.isGrounded) verticalVelocity = -1.2f;
             else verticalVelocity -= 19f * dt;
             if (JumpRequested && body.isGrounded) verticalVelocity = 6.2f;
@@ -283,7 +291,7 @@ namespace Freela
             Vector3 velocity = direction * speed; velocity.y = verticalVelocity;
             body.Move(velocity * dt);
             fireCooldown -= dt;
-            if ((FireHeld || Input.GetMouseButton(0)) && fireCooldown <= 0f)
+            if ((FireHeld || (Mouse.current != null && Mouse.current.leftButton.isPressed)) && fireCooldown <= 0f)
             {
                 fireCooldown = 0.12f;
                 Debug.DrawRay(view.position, view.forward * 80f, Color.red, 0.08f);
