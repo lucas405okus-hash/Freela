@@ -1,0 +1,55 @@
+extends Node3D
+
+func _ready() -> void:
+	_setup_stage()
+	var packed := load("res://assets/characters/generated/frontline_operator.glb") as PackedScene
+	if packed == null:
+		push_error("PMC operator GLB não foi importado pelo Godot.")
+		return
+	var operator := packed.instantiate() as Node3D
+	if operator == null:
+		push_error("O GLB do PMC não instanciou como Node3D.")
+		return
+	operator.name = "PMC_Operator_Preview"
+	operator.position = Vector3(0, -0.9, 0)
+	operator.rotation.y = PI
+	add_child(operator)
+	var animation_player := operator.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if animation_player != null:
+		var clips := animation_player.get_animation_list()
+		for clip in clips:
+			if clip.to_lower() == "rifle idle (low ready)":
+				animation_player.play(clip)
+				break
+
+func _setup_stage() -> void:
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.075, 0.105, 0.12)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.68, 0.76, 0.72)
+	env.ambient_light_energy = 1.05
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	add_child(sun)
+	var floor := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(8, 8)
+	floor.mesh = plane
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.13, 0.19, 0.17)
+	mat.roughness = 0.92
+	floor.material_override = mat
+	floor.position = Vector3(0, -0.94, 0)
+	add_child(floor)
+	var camera := Camera3D.new()
+	camera.position = Vector3(2.1, 1.45, 4.8)
+	camera.fov = 38
+	add_child(camera)
+	camera.look_at(Vector3(0, 0.0, 0), Vector3.UP)
+	camera.current = true
