@@ -1,0 +1,62 @@
+name: Unity project structure validation
+
+on:
+  push:
+    branches: [unity-prototype]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/unity-project-validation.yml'
+  pull_request:
+    branches: [unity-prototype]
+    paths:
+      - 'UnityProject/**'
+      - '.github/workflows/unity-project-validation.yml'
+  workflow_dispatch:
+
+jobs:
+  validate-project:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Validate Unity project structure and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f UnityProject/Packages/manifest.json
+          test -f UnityProject/ProjectSettings/ProjectVersion.txt
+          test -f UnityProject/Assets/Freela/Scripts/FreelaBootstrap.cs
+          test -f UnityProject/Assets/Freela/Editor/FreelaBuild.cs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("UnityProject")
+          manifest = json.loads((root / "Packages/manifest.json").read_text())
+          deps = manifest.get("dependencies", {})
+          required = ["com.unity.cloud.gltfast", "com.unity.inputsystem",
+                      "com.unity.render-pipelines.universal", "com.unity.ugui"]
+          missing = [name for name in required if name not in deps]
+          if missing:
+              raise SystemExit("Missing Unity packages: " + ", ".join(missing))
+          assets = [
+              "Assets/StreamingAssets/FreelaAssets/Characters/civilian_01.glb",
+              "Assets/StreamingAssets/FreelaAssets/Characters/civilian_02.glb",
+              "Assets/StreamingAssets/FreelaAssets/Nature/pine_tree.glb",
+              "Assets/StreamingAssets/FreelaAssets/Nature/aspen_tree.glb",
+              "Assets/StreamingAssets/FreelaAssets/Nature/fir_tree.glb",
+              "Assets/StreamingAssets/FreelaAssets/Structures/red_wooden_barn.glb",
+              "Assets/StreamingAssets/FreelaAssets/Weapons/first_person_rifle.glb",
+              "Assets/Freela/Resources/FreelaGround/albedo.jpg",
+              "Assets/Freela/Resources/FreelaGround/normal_gl.jpg",
+          ]
+          missing = [p for p in assets if not (root / p).is_file()]
+          if missing:
+              raise SystemExit("Missing imported assets: " + ", ".join(missing))
+          for p in assets:
+              if (root / p).stat().st_size < 1024:
+                  raise SystemExit("Asset appears empty or truncated: " + p)
+          print("Unity project structure, package manifest and bundled asset files validated.")
+          PY
+      - name: Report validation scope
+        run: echo "This workflow validates project files only. It does not compile Unity, render a scene, or produce an APK/WebGL build."
