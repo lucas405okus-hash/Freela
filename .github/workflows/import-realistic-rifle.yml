@@ -33,6 +33,16 @@ jobs:
           - 11,324 triangles, 5 materials, magazine and stock open/close animation clips.
           - Original generic game asset; no real-world manufacturer branding.
           EOF
+          python3 - <<'PY'
+          import json, struct
+          path = "assets/weapons/first_person_rifle.glb"
+          data = open(path, "rb").read()
+          chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+          if chunk_type != 0x4E4F534A:
+              raise SystemExit("Invalid GLB JSON chunk")
+          document = json.loads(data[20:20 + chunk_length])
+          print("Rifle animations:", [item.get("name", "<unnamed>") for item in document.get("animations", [])])
+          PY
           ls -lh assets/weapons
 
       - name: Commit rifle model
