@@ -51,19 +51,19 @@ jobs:
       - name: Capture lobby
         run: |
           mkdir -p /tmp/freela-previews
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/lobby.png 30
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . --rendering-method mobile --rendering-driver opengl3 -- --capture /tmp/freela-previews/lobby.png 30
 
       - name: Capture actual gameplay
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method mobile --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
 
       - name: Capture generated PMC operator model
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_operator.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/operator.png 45
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_operator.tscn --rendering-method mobile --rendering-driver opengl3 -- --capture /tmp/freela-previews/operator.png 45
 
       - name: Capture imported rifle
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/rifle.png 30
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method mobile --rendering-driver opengl3 -- --capture /tmp/freela-previews/rifle.png 30
 
       - name: Verify rendered images
         run: |
