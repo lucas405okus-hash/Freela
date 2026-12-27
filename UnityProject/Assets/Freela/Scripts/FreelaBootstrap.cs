@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using System.Collections.Generic;
 using GLTFast;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,6 +19,14 @@ namespace Freela
         [SerializeField] private int grassBladeCount = 4800;
         private Material groundMaterial;
         private Transform environmentRoot;
+        private readonly Dictionary<string, GltfImport> importedModels = new Dictionary<string, GltfImport>();
+
+        private static float HeightAt(float x, float z)
+        {
+            float hills = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f;
+            float detail = Mathf.Sin((x + z) * 0.21f) * 0.16f + Mathf.Cos((x - z) * 0.17f) * 0.12f;
+            return hills + detail;
+        }
 
         private async void Start()
         {
@@ -110,7 +119,7 @@ namespace Freela
                 float t = (float)i / segments;
                 float z = -52f + t * 104f;
                 float x = Mathf.Sin(z * 0.047f) * 7.5f + Mathf.Sin(z * 0.11f) * 1.4f;
-                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f + 0.10f;
+                float y = HeightAt(x, z) + 0.08f;
                 int v = i * 2;
                 vertices[v] = new Vector3(x - halfWidth, y, z);
                 vertices[v + 1] = new Vector3(x + halfWidth, y, z);
@@ -149,7 +158,7 @@ namespace Freela
                 float z = (float)random.NextDouble() * 96f - 48f;
                 float roadCenter = Mathf.Sin(z * 0.047f) * 7.5f + Mathf.Sin(z * 0.11f) * 1.4f;
                 if (Mathf.Abs(x - roadCenter) < 4.0f) x += x < roadCenter ? -5.5f : 5.5f;
-                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f + 0.22f;
+                float y = HeightAt(x, z) + 0.025f;
                 float w = 0.035f + (float)random.NextDouble() * 0.035f;
                 float h = 0.18f + (float)random.NextDouble() * 0.30f;
                 int v = i * 4;
@@ -175,7 +184,7 @@ namespace Freela
         private void BuildPlayer()
         {
             var player = new GameObject("Player_FPS");
-            player.transform.position = new Vector3(-7f, 2.4f, -18f);
+            player.transform.position = new Vector3(-7f, HeightAt(-7f, -18f) + 0.12f, -18f);
             var controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f; controller.radius = 0.34f; controller.center = new Vector3(0f, 0.9f, 0f);
             var cameraObject = new GameObject("FirstPersonCamera");
@@ -248,7 +257,7 @@ namespace Freela
 
         private async Task LoadRuralAssets()
         {
-            await LoadModel("FreelaAssets/Structures/red_wooden_barn.glb", environmentRoot, new Vector3(13f, 0f, 16f), Vector3.one * 2.2f, Vector3.zero);
+            await LoadModel("FreelaAssets/Structures/red_wooden_barn.glb", environmentRoot, new Vector3(13f, HeightAt(13f, 16f), 16f), Vector3.one * 2.2f, Vector3.zero);
             string[] trees = { "FreelaAssets/Nature/pine_tree.glb", "FreelaAssets/Nature/aspen_tree.glb", "FreelaAssets/Nature/fir_tree.glb" };
             var random = new System.Random(911);
             for (int i = 0; i < treeCount; i++)
@@ -256,13 +265,13 @@ namespace Freela
                 float x = (float)random.NextDouble() * 88f - 44f;
                 float z = (float)random.NextDouble() * 88f - 44f;
                 if (Mathf.Abs(x) < 8f && z > -28f && z < 18f) continue;
-                float y = Mathf.Sin(x * 0.075f) * 1.15f + Mathf.Cos(z * 0.061f) * 0.85f;
+                float y = HeightAt(x, z);
                 string path = trees[i % trees.Length];
                 await LoadModel(path, environmentRoot, new Vector3(x, y, z), Vector3.one * UnityEngine.Random.Range(0.78f, 1.2f), new Vector3(0f, UnityEngine.Random.Range(0f, 360f), 0f));
             }
-            await LoadModel("FreelaAssets/Characters/civilian_01.glb", environmentRoot, new Vector3(5f, 0f, -4f), Vector3.one, new Vector3(0f, 150f, 0f));
-            await LoadModel("FreelaAssets/Characters/civilian_02.glb", environmentRoot, new Vector3(-7f, 0f, 8f), Vector3.one, new Vector3(0f, -40f, 0f));
-            await LoadModel("FreelaAssets/Structures/open_hay_barn.glb", environmentRoot, new Vector3(-18f, 0f, 22f), Vector3.one * 1.8f, new Vector3(0f, 18f, 0f));
+            await LoadModel("FreelaAssets/Characters/civilian_01.glb", environmentRoot, new Vector3(5f, HeightAt(5f, -4f), -4f), Vector3.one, new Vector3(0f, 150f, 0f));
+            await LoadModel("FreelaAssets/Characters/civilian_02.glb", environmentRoot, new Vector3(-7f, HeightAt(-7f, 8f), 8f), Vector3.one, new Vector3(0f, -40f, 0f));
+            await LoadModel("FreelaAssets/Structures/open_hay_barn.glb", environmentRoot, new Vector3(-18f, HeightAt(-18f, 22f), 22f), Vector3.one * 1.8f, new Vector3(0f, 18f, 0f));
             for (int i = 0; i < 12; i++)
             {
                 float x = UnityEngine.Random.Range(-42f, 42f);
@@ -275,14 +284,18 @@ namespace Freela
 
         private async Task LoadModel(string relativePath, Transform parent, Vector3 position, Vector3 scale, Vector3 rotation)
         {
-            string path = Path.Combine(Application.streamingAssetsPath, relativePath).Replace("\\\\", "/");
+            string path = Path.Combine(Application.streamingAssetsPath, relativePath).Replace('\\\\', '/');
 #if UNITY_EDITOR || UNITY_STANDALONE
             path = new Uri(Path.GetFullPath(path)).AbsoluteUri;
 #endif
-            var gltf = new GltfImport();
-            // GLTFast resolves StreamingAssets URLs through UnityWebRequest, including Android APK and WebGL.
-            bool loaded = await gltf.Load(path);
-            if (!loaded) { Debug.LogWarning("GLB import failed: " + relativePath); return; }
+            if (!importedModels.TryGetValue(relativePath, out GltfImport gltf))
+            {
+                gltf = new GltfImport();
+                // GLTFast resolves StreamingAssets URLs through UnityWebRequest, including Android APK and WebGL.
+                bool loaded = await gltf.Load(path);
+                if (!loaded) { Debug.LogWarning("GLB import failed: " + relativePath); return; }
+                importedModels.Add(relativePath, gltf);
+            }
             var instance = new GameObject(Path.GetFileNameWithoutExtension(relativePath));
             instance.transform.SetParent(parent, false);
             instance.transform.localPosition = position;
