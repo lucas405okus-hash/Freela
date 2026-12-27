@@ -82,6 +82,13 @@ jobs:
               print(f"{name}: {im.width}x{im.height}, {path.stat().st_size} bytes")
           PY
 
+      - name: Upload screenshots for visual inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: freela-map-previews
+          path: /tmp/freela-previews/*.png
+          retention-days: 7
+
       - name: Publish real screenshots as GitHub release assets
         env:
           GH_TOKEN: ${{ github.token }}
