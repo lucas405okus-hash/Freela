@@ -26,7 +26,9 @@ func _ready() -> void:
 	_build_center_structures()
 	_build_natural_cover()
 	_build_bushes()
+	_build_procedural_scatter()
 	_build_lighting()
+	_build_planar_reflection_surfaces()
 	_build_spawn_markers()
 
 func _setup_environment() -> void:
@@ -164,6 +166,8 @@ func _terrain_material() -> Material:
 			material.normal_scale = 0.48
 			material.roughness_texture = roughness_map
 			material.roughness = 1.0
+			material.uv1_triplanar = true
+			material.uv1_world_triplanar = true
 			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			return material
 		push_warning("PBR ground maps exist but one or more textures failed to load.")
@@ -451,10 +455,31 @@ func _build_lighting() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_sky_contribution = 0.48
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 0.92
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.66, 0.74, 0.76)
 	environment.fog_density = 0.0028
 	environment.fog_sky_affect = 0.82
+	# Bloom/emissive response is supported by Godot's Mobile renderer.
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.62
+	environment.glow_strength = 0.78
+	environment.glow_bloom = 0.08
+	environment.glow_hdr_threshold = 1.15
+	# Cinematic color grade: filmic tonemapping plus restrained contrast/saturation.
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.0
+	environment.adjustment_contrast = 1.10
+	environment.adjustment_saturation = 0.88
+	# True volumetric fog is Forward+ only. Android uses height/fog fallback to preserve FPS.
+	if not OS.has_feature("mobile"):
+		environment.volumetric_fog_enabled = true
+		environment.volumetric_fog_density = 0.018
+		environment.volumetric_fog_albedo = Color(0.70, 0.76, 0.68)
+		environment.volumetric_fog_emission = Color(0.10, 0.13, 0.09)
+		environment.volumetric_fog_emission_energy = 0.12
+		environment.volumetric_fog_length = 48.0
+		environment.volumetric_fog_detail_spread = 2.0
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -466,7 +491,95 @@ func _build_lighting() -> void:
 	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48.0
+	if not OS.has_feature("mobile"):
+		sun.light_volumetric_fog_energy = 0.45
 	add_child(sun)
+
+	# Small emissive navigation lamps give bloom a real HDR source.
+	for lamp_position in [Vector3(-8.0, 2.6, -7.0), Vector3(8.0, 2.6, 7.0)]:
+		var lamp := MeshInstance3D.new()
+		var bulb := SphereMesh.new()
+		bulb.radius = 0.12
+		bulb.height = 0.24
+		lamp.mesh = bulb
+		lamp.position = lamp_position
+		var glow_material := StandardMaterial3D.new()
+		glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow_material.albedo_color = Color(1.0, 0.55, 0.20)
+		glow_material.emission_enabled = true
+		glow_material.emission = Color(1.0, 0.32, 0.08)
+		glow_material.emission_energy_multiplier = 3.0
+		lamp.material_override = glow_material
+		add_child(lamp)
+
+func _build_procedural_scatter() -> void:
+	# Deterministic MultiMesh scatter: varied rock clusters with low draw-call overhead.
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 1.0
+	rock_mesh.height = 1.55
+	rock_mesh.radial_segments = 10
+	rock_mesh.rings = 6
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.27, 0.29, 0.27)
+	rock_material.roughness = 0.96
+	rock_material.uv1_triplanar = true
+	rock_material.uv1_world_triplanar = true
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = rock_mesh
+	multi.instance_count = 72
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90421
+	for i in range(multi.instance_count):
+		var x := rng.randf_range(-24.0, 24.0)
+		var z := rng.randf_range(-24.0, 24.0)
+		var near_barn := Vector2(x + 13.0, z + 8.0).length() < 8.0
+		var near_shelter := Vector2(x - 13.0, z - 8.0).length() < 6.0
+		if near_barn or near_shelter:
+			multi.set_instance_transform(i, Transform3D(Basis(), Vector3(0.0, -100.0, 0.0)))
+			continue
+		var scale := Vector3(rng.randf_range(0.25, 0.85), rng.randf_range(0.18, 0.55), rng.randf_range(0.25, 0.75))
+		var basis := Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(scale)
+		var pos := Vector3(x, _terrain_height(x, z) + scale.y * 0.55, z)
+		multi.set_instance_transform(i, Transform3D(basis, pos))
+		var tint := rng.randf_range(0.78, 1.08)
+		multi.set_instance_color(i, Color(tint, tint, tint, 1.0))
+	var rocks := MultiMeshInstance3D.new()
+	rocks.name = "ProceduralRockScatter"
+	rocks.multimesh = multi
+	rocks.material_override = rock_material
+	add_child(rocks)
+
+func _build_planar_reflection_surfaces() -> void:
+	# Wet, flat puddle surfaces with a local reflection probe for mobile-friendly reflections.
+	var probe := ReflectionProbe.new()
+	probe.name = "ArenaPlanarSurfaceReflectionProbe"
+	probe.position = Vector3(0.0, 2.2, 0.0)
+	probe.size = Vector3(48.0, 12.0, 48.0)
+	probe.origin_offset = Vector3(0.0, -1.0, 0.0)
+	probe.max_distance = 42.0
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.box_projection = true
+	add_child(probe)
+	for puddle_data in [
+		[Vector3(-6.0, 0.055, 2.0), Vector2(2.8, 1.1)],
+		[Vector3(4.5, 0.055, -3.0), Vector2(2.2, 0.85)],
+		[Vector3(15.0, 0.055, -9.0), Vector2(3.2, 1.0)]
+	]:
+		var puddle := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = puddle_data[1]
+		puddle.mesh = plane
+		puddle.position = puddle_data[0]
+		var wet := StandardMaterial3D.new()
+		wet.albedo_color = Color(0.12, 0.16, 0.15, 0.78)
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wet.metallic = 0.32
+		wet.roughness = 0.12
+		wet.uv1_triplanar = true
+		puddle.material_override = wet
+		add_child(puddle)
 
 func _build_spawn_markers() -> void:
 	for z in [-20.0, 20.0]:
