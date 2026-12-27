@@ -1,0 +1,44 @@
+name: Import detailed CC0 first-person rifle model
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - ".github/workflows/import-realistic-rifle.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-rifle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+        with:
+          ref: terrain3d-v1.1.0-android-test-2
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download CC0 detailed rifle GLB
+        run: |
+          mkdir -p assets/weapons
+          curl -fL "https://cdn.3dassets.dev/assets/19437/v1/model.glb" -o assets/weapons/first_person_rifle.glb
+          cat > assets/weapons/ASSET_LICENSES.md <<'EOF'
+          # First-person rifle model
+          - Battle rifle (FPS Guns and Shooting Range), CC0 1.0 Universal.
+          - Source: https://3dassets.dev/assets/fps-weapon-set-and-firing-range-battle-rifle-5ba2a611
+          - Direct GLB: https://cdn.3dassets.dev/assets/19437/v1/model.glb
+          - 11,324 triangles, 5 materials, magazine and stock open/close animation clips.
+          - Original generic game asset; no real-world manufacturer branding.
+          EOF
+          ls -lh assets/weapons
+
+      - name: Commit rifle model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/weapons
+          git commit -m "Add detailed CC0 first-person rifle GLB" || exit 0
+          git push origin HEAD:terrain3d-v1.1.0-android-test-2
