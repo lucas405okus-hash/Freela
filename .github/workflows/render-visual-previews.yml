@@ -7,6 +7,7 @@ on:
       - terrain3d-v1.1.0-android-test-2
     paths:
       - ".github/workflows/render-visual-previews.yml"
+      - "scripts/lobby.gd"
 
 permissions:
   contents: write
