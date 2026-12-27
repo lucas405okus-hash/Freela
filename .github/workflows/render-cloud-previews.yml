@@ -57,9 +57,9 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/gameplay.png 45
 
-      - name: Capture civilian character models
+      - name: Capture generated PMC operator model
         run: |
-          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_characters.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/characters.png 30
+          xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_operator.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/freela-previews/operator.png 45
 
       - name: Capture imported rifle
         run: |
@@ -71,7 +71,7 @@ jobs:
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          for name in ("lobby", "gameplay", "characters", "rifle"):
+          for name in ("lobby", "gameplay", "operator", "rifle"):
               path = Path(f"/tmp/freela-previews/{name}.png")
               assert path.is_file() and path.stat().st_size > 10000, f"missing/empty: {path}"
               im = Image.open(path).convert("RGB")
