@@ -24,6 +24,11 @@ var muzzle_light: OmniLight3D
 var muzzle_flash: MeshInstance3D
 var muzzle_flash_timer: float = 0.0
 var weapon_root: Node3D
+var footstep_audio: AudioStreamPlayer
+var shot_audio: AudioStreamPlayer
+var reload_audio: AudioStreamPlayer
+var footstep_streams: Array[AudioStream] = []
+var footstep_timer: float = 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -37,6 +42,7 @@ func _ready() -> void:
 	capsule.height = 1.7
 	$CollisionShape3D.shape = capsule
 	_build_first_person_weapon()
+	_setup_audio()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -121,12 +127,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, move_speed)
 		velocity.z = move_toward(velocity.z, 0, move_speed)
 	move_and_slide()
+	_update_footsteps(delta)
 
 func shoot() -> void:
 	if fire_cooldown > 0.0 or ammo <= 0:
 		return
 	fire_cooldown = 0.105
 	ammo -= 1
+	if is_instance_valid(shot_audio) and shot_audio.stream != null:
+		shot_audio.play()
 	if is_instance_valid(weapon_root):
 		weapon_root.position.z = -0.30
 		weapon_root.rotation.x = deg_to_rad(-3.5)
@@ -159,6 +168,8 @@ func reload_weapon() -> void:
 	var loaded := mini(needed, reserve_ammo)
 	ammo += loaded
 	reserve_ammo -= loaded
+	if is_instance_valid(reload_audio) and reload_audio.stream != null:
+		reload_audio.play()
 	print("Munição: ", ammo, " / ", reserve_ammo)
 
 func _build_first_person_weapon() -> void:
@@ -221,3 +232,43 @@ func take_damage(amount: int) -> void:
 	print("Vida do jogador: ", health)
 	if health == 0:
 		print("Você foi eliminado! Reinicie a partida para jogar novamente.")
+
+
+func _setup_audio() -> void:
+	footstep_audio = AudioStreamPlayer.new()
+	footstep_audio.name = "FootstepAudio"
+	footstep_audio.volume_db = -10.0
+	camera.add_child(footstep_audio)
+	shot_audio = AudioStreamPlayer.new()
+	shot_audio.name = "RifleShotAudio"
+	shot_audio.volume_db = -3.0
+	camera.add_child(shot_audio)
+	reload_audio = AudioStreamPlayer.new()
+	reload_audio.name = "RifleReloadAudio"
+	reload_audio.volume_db = -7.0
+	camera.add_child(reload_audio)
+
+	for path in [
+		"res://assets/audio/footsteps/step_00.ogg",
+		"res://assets/audio/footsteps/step_02.ogg",
+		"res://assets/audio/footsteps/step_04.ogg",
+		"res://assets/audio/footsteps/step_06.ogg"
+	]:
+		var stream := load(path) as AudioStream
+		if stream != null:
+			footstep_streams.append(stream)
+	shot_audio.stream = load("res://assets/audio/weapons/rifle_fire.ogg") as AudioStream
+	reload_audio.stream = load("res://assets/audio/weapons/rifle_reload.ogg") as AudioStream
+
+func _update_footsteps(delta: float) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or horizontal_speed < 0.65 or footstep_streams.is_empty():
+		footstep_timer = 0.0
+		return
+	footstep_timer -= delta
+	if footstep_timer <= 0.0:
+		footstep_audio.stream = footstep_streams[randi_range(0, footstep_streams.size() - 1)]
+		footstep_audio.pitch_scale = randf_range(0.94, 1.06)
+		footstep_audio.play()
+		footstep_timer = 0.34 if horizontal_speed > 4.5 else 0.49
+
