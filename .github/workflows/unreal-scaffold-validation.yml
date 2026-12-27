@@ -1,0 +1,36 @@
+name: Unreal scaffold validation
+
+on:
+  push:
+    branches: [unreal-prototype]
+    paths:
+      - 'FreelaUnreal.uproject'
+      - 'Source/**'
+      - 'Config/**'
+      - '.github/workflows/unreal-scaffold-validation.yml'
+  pull_request:
+    branches: [unreal-prototype]
+  workflow_dispatch:
+
+jobs:
+  validate-project-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal project descriptor
+        run: python3 -c "import json; p=json.load(open('FreelaUnreal.uproject')); assert p['EngineAssociation']=='5.6'; assert any(m['Name']=='FreelaUnreal' for m in p['Modules']); print('Project descriptor: OK')"
+      - name: Validate required C++ and config files
+        run: |
+          test -s Source/FreelaUnreal/FreelaUnreal.Build.cs
+          test -s Source/FreelaUnreal/FreelaUnreal.cpp
+          test -s Source/FreelaUnreal/FreelaFPSCharacter.h
+          test -s Source/FreelaUnreal/FreelaFPSCharacter.cpp
+          test -s Source/FreelaUnreal/FreelaGameMode.h
+          test -s Source/FreelaUnreal/FreelaGameMode.cpp
+          test -s Source/FreelaUnreal.Target.cs
+          test -s Source/FreelaUnrealEditor.Target.cs
+          test -s Config/DefaultEngine.ini
+          test -s Config/DefaultInput.ini
+          echo "Required scaffold files: OK"
+      - name: Report engine limitation
+        run: echo "This workflow validates project structure only; it does not compile or render Unreal Engine."
