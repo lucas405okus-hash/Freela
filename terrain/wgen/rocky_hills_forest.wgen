@@ -1,0 +1,87 @@
+(
+    version: "0.7.0",
+    seed: 246813579,
+    water_level: Some(0.10),
+    steps: [
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: Hills((
+                nb_hill: 72,
+                base_radius: 24.0,
+                radius_var: 0.72,
+                height: 0.34,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: Ridged((
+                zoom: 2.4,
+                octaves: 6.0,
+                scale: 0.72,
+                fold: 13.0,
+                fold_zoom: 1.7,
+                offset_x: 0.0,
+                offset_y: 0.0,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: Fbm((
+                mulx: 12.0,
+                muly: 12.0,
+                addx: 0.0,
+                addy: 0.0,
+                octaves: 8.0,
+                delta: 0.0,
+                scale: 0.16,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: Normalize((
+                min: 0.0,
+                max: 1.0,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: FluvialErosion((
+                strength: 0.58,
+                talus: 0.28,
+                uplift: 0.0003,
+                iterations: 42,
+                work_res: 512,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: ThermalErosion((
+                talus: 0.42,
+                strength: 0.32,
+                iterations: 18,
+                work_res: 512,
+            )),
+        ),
+        (
+            disabled: false,
+            mask: None,
+            mask_feather: 0.0,
+            typ: Normalize((
+                min: 0.0,
+                max: 1.0,
+            )),
+        ),
+    ],
+)
