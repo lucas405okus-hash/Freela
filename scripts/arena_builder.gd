@@ -191,8 +191,8 @@ func _build_dirt_track() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(points.size() - 1):
-		var a := points[i]
-		var b := points[i + 1]
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i + 1]
 		var direction := (b - a).normalized()
 		var side := Vector2(-direction.y, direction.x)
 		for side_sign in [-1.0, 1.0]:
