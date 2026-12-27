@@ -17,8 +17,14 @@ func _get_name() -> String:
 
 	
 func _begin_customize_resources(platform: EditorExportPlatform, features: PackedStringArray) -> bool:
-	# Godot caches exports based on this hash, so ensure we update on every version minimum
-	_hash = plugin.terrain.get_version()
+	# Export can run before a Terrain3D node is selected in the editor.
+	# Never dereference plugin.terrain here: it is normally null in headless CI.
+	var terrain_version := "terrain3d-no-active-terrain"
+	if is_instance_valid(plugin):
+		var active_terrain: Terrain3D = plugin.get_terrain()
+		if is_instance_valid(active_terrain):
+			terrain_version = active_terrain.get_version()
+	_hash = terrain_version
 	for feat: String in features:
 		_hash += feat
 	_hash += platform.to_string()
