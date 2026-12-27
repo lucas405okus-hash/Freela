@@ -28,7 +28,7 @@ jobs:
 
       - name: Download CC0 footsteps and firearm recordings
         run: |
-          mkdir -p assets/audio/footsteps assets/audio/weapons
+          mkdir -p assets/audio/footsteps assets/audio/weapons assets/audio/ambience
           base="https://raw.githubusercontent.com/lavenderdotpet/CC0-Public-Domain-Sounds/f2b6264f9ab89fabc266914c3654685d68c5a39b/kenney_rpgaudio/Audio"
           for id in 00 02 04 06; do
             curl -fL "$base/footstep${id}.ogg" -o "assets/audio/footsteps/step_${id}.ogg"
@@ -40,6 +40,7 @@ jobs:
           ffmpeg -y -i /tmp/rifle_fire.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_fire.ogg
           ffmpeg -y -i /tmp/rifle_far.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_far.ogg
           ffmpeg -y -i /tmp/rifle_reload.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_reload.ogg
+          curl -fL "https://sfxmint.com/dl/meadow-ambience-05.mp3" -o assets/audio/ambience/countryside_loop.mp3
           cat > assets/audio/ASSET_LICENSES.md <<'EOF'
           # FPS audio assets
           - Footsteps: Kenney, RPG Audio, CC0 1.0. Source pack: https://kenney.nl/assets/rpg-audio
@@ -51,6 +52,7 @@ jobs:
           - Reload handling: LFA, Equipment Clicks III, CC0.
             Original source: https://opengameart.org/content/equipment-clicks-iii
             File mirrored from: https://github.com/DeathByDenim/openspades-free-pak
+          - Countryside ambience: SFXMint Meadow Ambience 05, CC0 1.0, a prepared loop of wind, insects and birds: https://sfxmint.com/sounds/meadow-ambience
           - Opus recordings were transcoded to Ogg Vorbis for Godot compatibility; audio content was not edited.
           EOF
           find assets/audio -type f -maxdepth 3 -printf '%p %s bytes\n'
