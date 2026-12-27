@@ -1,0 +1,35 @@
+name: Unreal Engine 5.6 native build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [unreal-prototype]
+    paths:
+      - 'FreelaUnreal.uproject'
+      - 'Source/**'
+      - 'Config/**'
+      - '.github/workflows/unreal-native-build.yml'
+
+# This job intentionally requires a machine with Unreal Engine 5.6 installed.
+# GitHub-hosted runners do not include the Unreal Engine toolchain.
+jobs:
+  build-editor:
+    runs-on: [self-hosted, Windows, X64, unreal-5-6]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Verify Unreal installation
+        shell: pwsh
+        run: |
+          if (-not $env:UE_ROOT) { throw "Set UE_ROOT on the self-hosted runner to the Unreal Engine 5.6 installation directory." }
+          $build = Join-Path $env:UE_ROOT "Engine\Build\BatchFiles\Build.bat"
+          if (-not (Test-Path $build)) { throw "Unreal Build.bat not found at $build" }
+          "UE_ROOT=$env:UE_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build editor target
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:UE_ROOT "Engine\Build\BatchFiles\Build.bat"
+          & $build FreelaUnrealEditor Win64 Development "$((Get-Location).Path)\FreelaUnreal.uproject" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "Unreal Editor build failed with exit code $LASTEXITCODE" }
