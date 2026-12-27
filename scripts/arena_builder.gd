@@ -298,7 +298,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 	add_child(body)
 
 func _rock(pos: Vector3, size: Vector3) -> void:
-	pos.y = _terrain_height(pos.x, pos.z)
+	pos.y = _terrain_height(pos.x, pos.z) + size.y * 0.5
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5
 	mesh.height = 1.0
