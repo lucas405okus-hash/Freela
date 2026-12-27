@@ -10,6 +10,9 @@ var stone_mat: StandardMaterial3D
 var leaf_mat: StandardMaterial3D
 var roof_mat: StandardMaterial3D
 var accent_mat: StandardMaterial3D
+var bark_mat: StandardMaterial3D
+var bark_light_mat: StandardMaterial3D
+var foliage_palette: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
 	_setup_environment()
@@ -57,6 +60,14 @@ func _create_materials() -> void:
 	leaf_mat = _mat(Color(0.12, 0.25, 0.12), 0.95)
 	roof_mat = _mat(Color(0.22, 0.19, 0.16), 0.85)
 	accent_mat = _mat(Color(0.72, 0.55, 0.27), 0.75)
+	bark_mat = _mat(Color(0.20, 0.12, 0.065), 1.0)
+	bark_light_mat = _mat(Color(0.29, 0.19, 0.105), 1.0)
+	foliage_palette = [
+		_mat(Color(0.075, 0.17, 0.055), 1.0),
+		_mat(Color(0.105, 0.22, 0.065), 1.0),
+		_mat(Color(0.14, 0.25, 0.075), 1.0),
+		_mat(Color(0.19, 0.28, 0.09), 1.0)
+	]
 
 func _mat(color: Color, roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -356,9 +367,7 @@ func _build_spawn_markers() -> void:
 
 func _tree(pos: Vector3, scale_factor: float) -> void:
 	pos.y = _terrain_height(pos.x, pos.z)
-	var trunk_mat := _mat(Color(0.20, 0.12, 0.065), 1.0)
-	var bark_light := _mat(Color(0.29, 0.19, 0.105), 1.0)
-	var trunk := CylinderMesh.new()
+		var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.13 * scale_factor
 	trunk.bottom_radius = 0.31 * scale_factor
 	trunk.height = 3.35 * scale_factor
@@ -366,7 +375,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 	var trunk_visual := MeshInstance3D.new()
 	trunk_visual.mesh = trunk
 	trunk_visual.position = pos + Vector3(0, 1.675 * scale_factor, 0)
-	trunk_visual.material_override = trunk_mat
+	trunk_visual.material_override = bark_mat
 	add_child(trunk_visual)
 	# Low-poly angled limbs break the single-cylinder silhouette.
 	for branch_data: Vector4 in [
@@ -383,13 +392,9 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 		limb.mesh = branch
 		limb.position = pos + Vector3(branch_data.x, branch_data.y, branch_data.z) * scale_factor
 		limb.rotation_degrees = Vector3(branch_data.w * 48.0, 0.0, branch_data.x * -42.0)
-		limb.material_override = bark_light
+		limb.material_override = bark_light_mat
 		add_child(limb)
 	# Several irregular foliage layers with slightly different greens.
-	var foliage_colors: Array[Color] = [
-		Color(0.075, 0.17, 0.055), Color(0.105, 0.22, 0.065),
-		Color(0.14, 0.25, 0.075), Color(0.19, 0.28, 0.09)
-	]
 	var foliage_positions: Array[Vector3] = [
 		Vector3(0.0, 3.25, 0.0), Vector3(-0.78, 2.85, 0.12),
 		Vector3(0.72, 2.95, 0.08), Vector3(0.12, 3.55, -0.62),
@@ -406,7 +411,7 @@ func _tree(pos: Vector3, scale_factor: float) -> void:
 		leaves.mesh = crown
 		leaves.position = pos + foliage_positions[i] * scale_factor
 		leaves.scale = Vector3(1.0 + float((i % 3)) * 0.12, 0.92, 0.9 + float((i % 2)) * 0.16)
-		leaves.material_override = _mat(foliage_colors[i % foliage_colors.size()], 1.0)
+		leaves.material_override = foliage_palette[i % foliage_palette.size()]
 		add_child(leaves)
 	var body := StaticBody3D.new()
 	body.position = pos + Vector3(0, 1.55 * scale_factor, 0)
