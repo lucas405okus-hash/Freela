@@ -17,6 +17,9 @@ on:
       - "scenes/lobby.tscn"
       - "scenes/main.tscn"
       - "project.godot"
+      - "docs/REALISTIC_ASSET_PIPELINE.md"
+      - "tools/run_sf3d.sh"
+      - "assets/generated/**"
 
 permissions:
   contents: write
