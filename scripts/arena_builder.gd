@@ -76,8 +76,8 @@ func _build_ground() -> void:
 			var pz := -extent + (float(z) / float(resolution)) * extent * 2.0
 			var h := _terrain_height(px, pz)
 			vertices.append(Vector3(px, h, pz))
-			var edge := clamp((max(abs(px), abs(pz)) - 16.0) / 12.0, 0.0, 1.0)
-			var variation := 0.5 + 0.5 * sin(px * 0.31 + pz * 0.17)
+			var edge: float = clampf((maxf(absf(px), absf(pz)) - 16.0) / 12.0, 0.0, 1.0)
+			var variation: float = 0.5 + 0.5 * sin(px * 0.31 + pz * 0.17)
 			colors.append(Color(0.20 + edge * 0.05 + variation * 0.035, 0.30 + variation * 0.07, 0.13 + edge * 0.025, 1.0))
 	for z in range(resolution):
 		for x in range(resolution):
