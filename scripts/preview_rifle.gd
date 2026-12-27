@@ -7,17 +7,22 @@ func _ready() -> void:
 	env.background_color = Color(0.075, 0.105, 0.12)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.78, 0.76)
-	env.ambient_light_energy = 0.9
+	env.ambient_light_energy = 1.2
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -32, 0)
-	sun.light_energy = 1.5
+	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	add_child(sun)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(3.5, 2.2, 3.2)
+	fill.light_energy = 2.2
+	fill.omni_range = 8.0
+	add_child(fill)
 	var camera := Camera3D.new()
-	camera.position = Vector3(2.7, 1.7, 4.8)
-	camera.fov = 42
+	camera.position = Vector3(3.4, 2.4, 5.5)
+	camera.fov = 48
 	add_child(camera)
 	camera.look_at(Vector3(0, 0.05, 0), Vector3.UP)
 	camera.current = true
