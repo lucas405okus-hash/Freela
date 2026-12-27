@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - godot-cloud-build
+      - third-person-rebuild
     paths:
       - ".github/workflows/render-cloud-previews.yml"
       - "scripts/**"
@@ -23,7 +24,7 @@ jobs:
       - name: Checkout cloud build branch
         uses: actions/checkout@v4
         with:
-          ref: godot-cloud-build
+          ref: ${{ github.ref_name }}
           lfs: true
 
       - name: Install Godot 4.8
