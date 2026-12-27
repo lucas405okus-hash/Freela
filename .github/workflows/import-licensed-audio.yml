@@ -64,7 +64,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin terrain3d-v1.1.0-android-test-2
+          git pull --rebase --autostash origin terrain3d-v1.1.0-android-test-2
           git add assets/audio
           git commit -m "Add CC0 rifle and footstep audio assets" || exit 0
           git push origin HEAD:terrain3d-v1.1.0-android-test-2
