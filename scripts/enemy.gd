@@ -84,13 +84,13 @@ func _play_animation(preferred: StringName) -> void:
 		return
 	var wanted: Array[String] = []
 	if preferred == &"Idle":
-		wanted = ["rifle_idle", "idle"]
+		wanted = ["rifle idle", "rifle_idle", "idle"]
 	else:
-		wanted = ["rifle_run", "run", "walk"]
+		wanted = ["rifle run", "rifle_run", "run", "walk"]
 	for candidate in wanted:
 		for clip in animation_player.get_animation_list():
-			var clip_name := String(clip).to_lower()
-			if clip_name.contains(candidate):
+			var clip_name := String(clip).to_lower().replace("_", " ").replace("-", " ")
+			if clip_name.contains(candidate.replace("_", " ").replace("-", " ")):
 				if clip != active_animation:
 					animation_player.play(clip)
 					active_animation = clip
