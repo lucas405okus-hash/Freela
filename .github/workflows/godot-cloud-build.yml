@@ -16,6 +16,7 @@ on:
     branches:
       - godot-cloud-build
       - third-person-rebuild
+      - terrain3d-map-lab
     paths:
       - "**.gd"
       - "**.tscn"
@@ -98,6 +99,9 @@ jobs:
 
       - name: Validate imported PMC rig and combat animations
         run: godot --headless --path . --script res://scripts/validate_operator.gd
+
+      - name: Validate Terrain3D native extension registration
+        run: godot --headless --path . --script res://scripts/validate_terrain3d.gd
 
       - name: Export Web build
         if: inputs.target == 'Web' || inputs.target == 'Both' || github.event_name == 'push'
