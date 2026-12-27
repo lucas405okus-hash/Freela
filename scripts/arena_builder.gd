@@ -113,10 +113,53 @@ func _terrain_height(x: float, z: float) -> float:
 	var small_detail := sin(x * 0.29) * cos(z * 0.23) * 0.12
 	return (rolling + small_detail) * (0.18 + edge * 0.82) + edge * 1.05
 
-func _terrain_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 1.0
+func _terrain_material() -> ShaderMaterial:
+	# Procedural PBR-like ground: layered grass, dry soil, tiny stones and mottled variation.
+	# Generated in-shader so the Android build does not depend on missing texture files.
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+varying vec3 world_position;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = world_position.xz;
+	float broad = noise2(p * 0.105);
+	float medium = noise2(p * 0.72);
+	float fine = noise2(p * 5.5);
+	float dry = smoothstep(0.48, 0.72, noise2(p * 0.19 + 31.7));
+	float grass_patch = smoothstep(0.28, 0.76, broad * 0.68 + medium * 0.32);
+	vec3 grass_dark = vec3(0.105, 0.175, 0.065);
+	vec3 grass_light = vec3(0.235, 0.305, 0.105);
+	vec3 soil = vec3(0.235, 0.175, 0.105);
+	vec3 base = mix(grass_dark, grass_light, grass_patch);
+	base = mix(base, soil, dry * 0.34);
+	base *= 0.84 + fine * 0.28;
+	float pebble = step(0.91, noise2(p * 17.0));
+	base = mix(base, vec3(0.29, 0.27, 0.22), pebble * 0.20);
+	ALBEDO = base;
+	ROUGHNESS = 0.96;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
 	return material
 
 func _build_grass_detail() -> void:
@@ -313,44 +356,65 @@ func _build_spawn_markers() -> void:
 
 func _tree(pos: Vector3, scale_factor: float) -> void:
 	pos.y = _terrain_height(pos.x, pos.z)
+	var trunk_mat := _mat(Color(0.20, 0.12, 0.065), 1.0)
+	var bark_light := _mat(Color(0.29, 0.19, 0.105), 1.0)
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18 * scale_factor
-	trunk.bottom_radius = 0.28 * scale_factor
-	trunk.height = 2.8 * scale_factor
+	trunk.top_radius = 0.13 * scale_factor
+	trunk.bottom_radius = 0.31 * scale_factor
+	trunk.height = 3.35 * scale_factor
+	trunk.radial_segments = 7
 	var trunk_visual := MeshInstance3D.new()
 	trunk_visual.mesh = trunk
-	trunk_visual.position = pos + Vector3(0, 1.4 * scale_factor, 0)
-	trunk_visual.material_override = wood_mat
+	trunk_visual.position = pos + Vector3(0, 1.675 * scale_factor, 0)
+	trunk_visual.material_override = trunk_mat
 	add_child(trunk_visual)
-	# Layered foliage gives each tree a fuller, less primitive silhouette.
-	var crown := SphereMesh.new()
-	crown.radius = 1.45 * scale_factor
-	crown.height = 2.4 * scale_factor
-	var crown_visual := MeshInstance3D.new()
-	crown_visual.mesh = crown
-	crown_visual.position = pos + Vector3(0, 3.0 * scale_factor, 0)
-	crown_visual.material_override = leaf_mat
-	add_child(crown_visual)
-	for canopy_offset: Vector3 in [
-		Vector3(-0.72, 2.75, 0.12),
-		Vector3(0.68, 2.85, 0.08),
-		Vector3(0.05, 3.45, -0.55)
+	# Low-poly angled limbs break the single-cylinder silhouette.
+	for branch_data: Vector4 in [
+		Vector4(-0.62, 2.05, 0.18, -0.52),
+		Vector4(0.58, 2.28, -0.12, 0.48),
+		Vector4(-0.35, 2.55, -0.42, -0.28)
 	]:
-		var cluster := MeshInstance3D.new()
-		var cluster_mesh := SphereMesh.new()
-		cluster_mesh.radius = 0.92 * scale_factor
-		cluster_mesh.height = 1.55 * scale_factor
-		cluster.mesh = cluster_mesh
-		cluster.position = pos + canopy_offset * scale_factor
-		cluster.material_override = leaf_mat
-		add_child(cluster)
+		var branch := CylinderMesh.new()
+		branch.top_radius = 0.055 * scale_factor
+		branch.bottom_radius = 0.105 * scale_factor
+		branch.height = 1.12 * scale_factor
+		branch.radial_segments = 6
+		var limb := MeshInstance3D.new()
+		limb.mesh = branch
+		limb.position = pos + Vector3(branch_data.x, branch_data.y, branch_data.z) * scale_factor
+		limb.rotation_degrees = Vector3(branch_data.w * 48.0, 0.0, branch_data.x * -42.0)
+		limb.material_override = bark_light
+		add_child(limb)
+	# Several irregular foliage layers with slightly different greens.
+	var foliage_colors: Array[Color] = [
+		Color(0.075, 0.17, 0.055), Color(0.105, 0.22, 0.065),
+		Color(0.14, 0.25, 0.075), Color(0.19, 0.28, 0.09)
+	]
+	var foliage_positions: Array[Vector3] = [
+		Vector3(0.0, 3.25, 0.0), Vector3(-0.78, 2.85, 0.12),
+		Vector3(0.72, 2.95, 0.08), Vector3(0.12, 3.55, -0.62),
+		Vector3(-0.38, 3.65, 0.55), Vector3(0.62, 3.45, 0.55),
+		Vector3(-0.85, 3.35, -0.48)
+	]
+	for i in range(foliage_positions.size()):
+		var crown := SphereMesh.new()
+		crown.radius = (1.05 if i == 0 else 0.78) * scale_factor
+		crown.height = (2.0 if i == 0 else 1.48) * scale_factor
+		crown.radial_segments = 9
+		crown.rings = 6
+		var leaves := MeshInstance3D.new()
+		leaves.mesh = crown
+		leaves.position = pos + foliage_positions[i] * scale_factor
+		leaves.scale = Vector3(1.0 + float((i % 3)) * 0.12, 0.92, 0.9 + float((i % 2)) * 0.16)
+		leaves.material_override = _mat(foliage_colors[i % foliage_colors.size()], 1.0)
+		add_child(leaves)
 	var body := StaticBody3D.new()
-	body.position = pos + Vector3(0, 1.4 * scale_factor, 0)
+	body.position = pos + Vector3(0, 1.55 * scale_factor, 0)
 	var shape := CollisionShape3D.new()
-	var cylinder := CylinderShape3D.new()
-	cylinder.radius = 0.28 * scale_factor
-	cylinder.height = 2.8 * scale_factor
-	shape.shape = cylinder
+	var cylinder_shape := CylinderShape3D.new()
+	cylinder_shape.radius = 0.29 * scale_factor
+	cylinder_shape.height = 3.1 * scale_factor
+	shape.shape = cylinder_shape
 	body.add_child(shape)
 	add_child(body)
 
