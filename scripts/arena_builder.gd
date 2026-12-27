@@ -415,11 +415,34 @@ func _build_bushes() -> void:
 			add_child(bush_visual)
 
 func _build_lighting() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.16, 0.34, 0.55)
+	sky_material.sky_horizon_color = Color(0.68, 0.79, 0.84)
+	sky_material.ground_bottom_color = Color(0.10, 0.14, 0.10)
+	sky_material.ground_horizon_color = Color(0.48, 0.55, 0.45)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_sky_contribution = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.66, 0.74, 0.76)
+	environment.fog_density = 0.0028
+	environment.fog_sky_affect = 0.82
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.name = "LateAfternoonSun"
+	sun.rotation_degrees = Vector3(-42, -32, 0)
 	sun.light_color = Color(1.0, 0.88, 0.72)
-	sun.light_energy = 1.0
+	sun.light_energy = 1.15
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 48.0
 	add_child(sun)
 
 func _build_spawn_markers() -> void:
