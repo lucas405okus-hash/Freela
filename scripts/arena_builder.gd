@@ -68,7 +68,6 @@ func _build_ground() -> void:
 	var resolution := 80
 	var extent := 28.0
 	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for z in range(resolution + 1):
@@ -360,6 +359,7 @@ func _box(node_name: String, size: Vector3, pos: Vector3, material: Material, co
 		add_child(body)
 
 func _static_box(node_name: String, size: Vector3, pos: Vector3, material: Material) -> void:
+	pos.y += _terrain_height(pos.x, pos.z)
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = pos
