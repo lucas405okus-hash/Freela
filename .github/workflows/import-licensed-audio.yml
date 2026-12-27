@@ -40,7 +40,10 @@ jobs:
           ffmpeg -y -i /tmp/rifle_fire.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_fire.ogg
           ffmpeg -y -i /tmp/rifle_far.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_far.ogg
           ffmpeg -y -i /tmp/rifle_reload.opus -c:a libvorbis -q:a 5 assets/audio/weapons/rifle_reload.ogg
-          curl -fL "https://sfxmint.com/dl/meadow-ambience-05.mp3" -o assets/audio/ambience/countryside_loop.mp3
+          if ! curl -fL --retry 5 --retry-all-errors --retry-delay 8 -A "Mozilla/5.0" "https://sfxmint.com/dl/meadow-ambience-05.mp3" -o assets/audio/ambience/countryside_loop.mp3; then
+            curl -fL --retry 5 --retry-all-errors --retry-delay 8 -A "Mozilla/5.0" "https://sfxmint.com/dl/meadow-ambience-02.mp3" -o assets/audio/ambience/countryside_loop.mp3
+          fi
+          test -s assets/audio/ambience/countryside_loop.mp3
           cat > assets/audio/ASSET_LICENSES.md <<'EOF'
           # FPS audio assets
           - Footsteps: Kenney, RPG Audio, CC0 1.0. Source pack: https://kenney.nl/assets/rpg-audio
