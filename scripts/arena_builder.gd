@@ -15,9 +15,11 @@ func _ready() -> void:
 	_setup_environment()
 	_create_materials()
 	_build_ground()
+	_build_dirt_track()
 	_build_map_edges()
 	_build_center_structures()
 	_build_natural_cover()
+	_build_bushes()
 	_build_lighting()
 	_build_spawn_markers()
 
@@ -179,6 +181,73 @@ func _build_natural_cover() -> void:
 	for x in [-18, -14, 14, 18]:
 		_static_box("FenceRail", Vector3(3.5, 0.12, 0.12), Vector3(float(x), 0.85, 18), wood_mat)
 		_static_box("FencePost", Vector3(0.16, 1.1, 0.16), Vector3(float(x) - 1.6, 0.55, 18), wood_mat)
+
+func _build_dirt_track() -> void:
+	# Winding worn-earth lane crossing the arena, with a narrow shoulder.
+	var points := [
+		Vector2(-28, 7), Vector2(-20, 5), Vector2(-13, 3),
+		Vector2(-6, 1), Vector2(2, -1), Vector2(10, -4),
+		Vector2(18, -8), Vector2(28, -12)
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(points.size() - 1):
+		var a := points[i]
+		var b := points[i + 1]
+		var direction := (b - a).normalized()
+		var side := Vector2(-direction.y, direction.x)
+		for side_sign in [-1.0, 1.0]:
+			var p0 := a + side * 1.65 * side_sign
+			var p1 := b + side * 1.65 * side_sign
+			var v0 := Vector3(p0.x, _terrain_height(p0.x, p0.y) + 0.035, p0.y)
+			var v1 := Vector3(p1.x, _terrain_height(p1.x, p1.y) + 0.035, p1.y)
+			var inner0 := Vector3(a.x, _terrain_height(a.x, a.y) + 0.04, a.y)
+			var inner1 := Vector3(b.x, _terrain_height(b.x, b.y) + 0.04, b.y)
+			if side_sign < 0.0:
+				surface.add_vertex(v0)
+				surface.add_vertex(inner0)
+				surface.add_vertex(v1)
+				surface.add_vertex(v1)
+				surface.add_vertex(inner0)
+				surface.add_vertex(inner1)
+			else:
+				surface.add_vertex(inner0)
+				surface.add_vertex(v0)
+				surface.add_vertex(inner1)
+				surface.add_vertex(inner1)
+				surface.add_vertex(v0)
+				surface.add_vertex(v1)
+	surface.generate_normals()
+	var road_mesh := surface.commit()
+	var road_material := _mat(Color(0.34, 0.27, 0.17), 1.0)
+	road_mesh.surface_set_material(0, road_material)
+	var road := MeshInstance3D.new()
+	road.name = "WindingDirtTrack"
+	road.mesh = road_mesh
+	add_child(road)
+
+func _build_bushes() -> void:
+	var bush_mesh := SphereMesh.new()
+	bush_mesh.radius = 0.7
+	bush_mesh.height = 1.1
+	var bush_material := _mat(Color(0.16, 0.29, 0.12), 1.0)
+	bush_mesh.material = bush_material
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = bush_mesh
+	multi.instance_count = 46
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19061
+	for i in range(multi.instance_count):
+		var x := rng.randf_range(-23.0, 23.0)
+		var z := rng.randf_range(-22.0, 22.0)
+		var pos := Vector3(x, _terrain_height(x, z) + 0.38, z)
+		var scale := Vector3(rng.randf_range(0.7, 1.35), rng.randf_range(0.7, 1.15), rng.randf_range(0.7, 1.35))
+		multi.set_instance_transform(i, Transform3D(Basis().scaled(scale), pos))
+	var bushes := MultiMeshInstance3D.new()
+	bushes.name = "FieldShrubs"
+	bushes.multimesh = multi
+	add_child(bushes)
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
