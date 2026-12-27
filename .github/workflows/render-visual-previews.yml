@@ -1,0 +1,57 @@
+name: Render visual previews of lobby and rural FPS map
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-v1.1.0-android-test-2
+    paths:
+      - ".github/workflows/render-visual-previews.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+
+      - name: Install virtual display and video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Import all assets
+        run: godot --headless --editor --path . --quit
+
+      - name: Render lobby preview
+        run: |
+          xvfb-run -a godot --path . --write-movie /tmp/lobby.avi --fixed-fps 30 --quit-after 45
+
+      - name: Render gameplay map preview
+        run: |
+          xvfb-run -a godot --path . res://scenes/main.tscn --write-movie /tmp/gameplay.avi --fixed-fps 30 --quit-after 45
+
+      - name: Extract final frames
+        run: |
+          ffmpeg -y -sseof -0.1 -i /tmp/lobby.avi -frames:v 1 /tmp/lobby-preview.png
+          ffmpeg -y -sseof -0.1 -i /tmp/gameplay.avi -frames:v 1 /tmp/gameplay-preview.png
+
+      - name: Upload preview images
+        uses: actions/upload-artifact@v4
+        with:
+          name: freela-visual-previews
+          path: |
+            /tmp/lobby-preview.png
+            /tmp/gameplay-preview.png
+          if-no-files-found: error
+          retention-days: 7
