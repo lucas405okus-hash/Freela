@@ -12,6 +12,8 @@ extends CharacterBody3D
 var health: int
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var attack_timer: float = 0.0
+var attack_animation_timer: float = 0.0
+var shot_audio: AudioStreamPlayer3D
 var player: CharacterBody3D
 var operator_visual: Node3D
 var animation_player: AnimationPlayer
@@ -27,6 +29,7 @@ func _ready() -> void:
 	collider.shape = capsule
 	add_child(collider)
 	_build_civilian()
+	_setup_shot_audio()
 
 func _build_civilian() -> void:
 	var model_paths := [
@@ -85,6 +88,8 @@ func _play_animation(preferred: StringName) -> void:
 	var wanted: Array[String] = []
 	if preferred == &"Idle":
 		wanted = ["rifle idle", "rifle_idle", "idle"]
+	elif preferred == &"Fire":
+		wanted = ["rifle fire", "rifle_fire"]
 	else:
 		wanted = ["rifle run", "rifle_run", "run", "walk"]
 	for candidate in wanted:
@@ -109,9 +114,22 @@ func _material(color: Color) -> StandardMaterial3D:
 	mat.roughness = 0.9
 	return mat
 
+func _setup_shot_audio() -> void:
+	shot_audio = AudioStreamPlayer3D.new()
+	shot_audio.name = "EnemyRifleShot"
+	shot_audio.volume_db = -2.0
+	shot_audio.max_distance = 48.0
+	shot_audio.unit_size = 5.0
+	shot_audio.stream = load("res://assets/audio/weapons/rifle_far.ogg") as AudioStream
+	if shot_audio.stream == null:
+		shot_audio.stream = load("res://assets/audio/weapons/rifle_fire.ogg") as AudioStream
+	add_child(shot_audio)
+
 func _physics_process(delta: float) -> void:
 	if attack_timer > 0.0:
 		attack_timer -= delta
+	if attack_animation_timer > 0.0:
+		attack_animation_timer -= delta
 	if not is_instance_valid(player):
 		var players := get_tree().get_nodes_in_group("players")
 		if players.is_empty():
@@ -134,10 +152,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, move_speed)
 			velocity.z = move_toward(velocity.z, 0.0, move_speed)
-			_play_animation(&"Idle")
+			if attack_animation_timer <= 0.0:
+				_play_animation(&"Idle")
 			if attack_timer <= 0.0:
 				_attack_player()
 				attack_timer = attack_cooldown
+				attack_animation_timer = 0.42
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed)
@@ -147,6 +167,9 @@ func _physics_process(delta: float) -> void:
 func _attack_player() -> void:
 	if not is_instance_valid(player):
 		return
+	_play_animation(&"Fire")
+	if is_instance_valid(shot_audio) and shot_audio.stream != null:
+		shot_audio.play()
 	var origin := global_position + Vector3.UP * 0.8
 	var target := player.global_position + Vector3.UP * 0.5
 	var query := PhysicsRayQueryParameters3D.create(origin, target)
