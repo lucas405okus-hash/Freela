@@ -1,0 +1,59 @@
+name: Generate Terrain3D mountain heightmap
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - terrain3d-map-lab
+    paths:
+      - "terrain/wgen/**"
+      - ".github/workflows/generate-terrain-heightmap.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-heightmap:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Freela
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: /tmp/wgen -> target
+
+      - name: Checkout pinned WGEN source
+        run: |
+          git clone https://github.com/jice-nospam/wgen.git /tmp/wgen
+          git -C /tmp/wgen checkout 7a6c61c67c80d85d52b3604d1b5c742aedd99924
+
+      - name: Build WGEN CLI
+        working-directory: /tmp/wgen
+        run: cargo build --release --locked
+
+      - name: Generate 2048x2048 32-bit EXR heightmap
+        run: |
+          mkdir -p artifacts
+          /tmp/wgen/target/release/worldgen --export terrain/wgen/rocky_hills_forest.wgen --out artifacts/freela_rocky_hills.exr --size 2048 --cpu
+          test -s artifacts/freela_rocky_hills.exr
+          file artifacts/freela_rocky_hills.exr
+          ls -lh artifacts/freela_rocky_hills.exr
+
+      - name: Publish generated heightmap
+        uses: actions/upload-artifact@v4
+        with:
+          name: freela-terrain3d-heightmap
+          path: artifacts/freela_rocky_hills.exr
+          if-no-files-found: error
+          retention-days: 14
