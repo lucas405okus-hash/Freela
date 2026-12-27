@@ -190,11 +190,23 @@ func _build_grass_detail() -> void:
 		surface.add_vertex(top_right)
 	surface.generate_normals()
 	var blade_mesh := surface.commit()
-	var blade_mat := StandardMaterial3D.new()
-	blade_mat.albedo_color = Color.WHITE
-	blade_mat.vertex_color_use_as_albedo = true
-	blade_mat.roughness = 1.0
-	blade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var blade_shader := Shader.new()
+	blade_shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+void vertex() {
+	float height_factor = clamp(VERTEX.y / 0.76, 0.0, 1.0);
+	float phase = TIME * 1.45 + float(INSTANCE_ID) * 0.17 + VERTEX.z * 2.0;
+	VERTEX.x += sin(phase) * 0.055 * height_factor;
+	VERTEX.z += cos(phase * 0.83) * 0.025 * height_factor;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 1.0;
+}
+"""
+	var blade_mat := ShaderMaterial.new()
+	blade_mat.shader = blade_shader
 	blade_mesh.surface_set_material(0, blade_mat)
 
 	var multi := MultiMesh.new()
