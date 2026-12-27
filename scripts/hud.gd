@@ -1,6 +1,7 @@
 extends CanvasLayer
 
-# HUD compacto para FPS mobile: leitura rápida, áreas de toque grandes e sem sobreposição.
+# Mobile shooter HUD. Movement controls feed the player's touch vector;
+# camera look is handled by unhandled drags on the open right-hand area.
 var health_bar: ProgressBar
 var health_text: Label
 var ammo_text: Label
@@ -30,10 +31,11 @@ func _process(delta: float) -> void:
 		hit_marker_timer -= delta
 		if hit_marker_timer <= 0.0 and is_instance_valid(hit_marker_label):
 			hit_marker_label.visible = false
+	if not is_instance_valid(player):
+		_find_player()
 	if is_instance_valid(player):
-		var hp: int = int(player.get("health"))
-		health_bar.value = hp
-		health_text.text = "%03d" % hp
+		health_bar.value = int(player.get("health"))
+		health_text.text = "%03d" % int(player.get("health"))
 		ammo_text.text = "%02d" % int(player.get("ammo"))
 		reserve_text.text = "/ %03d" % int(player.get("reserve_ammo"))
 		score_text.text = "%03d" % int(player.get("score"))
@@ -41,7 +43,7 @@ func _process(delta: float) -> void:
 		fire_repeat -= delta
 		if fire_repeat <= 0.0:
 			_fire()
-			fire_repeat = 0.11
+			fire_repeat = 0.105
 
 func _find_player() -> void:
 	var players := get_tree().get_nodes_in_group("players")
@@ -54,7 +56,6 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
-	# Vida: bloco superior esquerdo, compacto e legível.
 	var vitals := _panel(root, 0.025, 0.025, 0.31, 0.145)
 	var vitals_box := VBoxContainer.new()
 	vitals_box.add_theme_constant_override("separation", 4)
@@ -82,7 +83,6 @@ func _build_hud() -> void:
 	health_bar.add_theme_stylebox_override("fill", bar_fill)
 	vitals_box.add_child(health_bar)
 
-	# Pontuação no canto superior direito.
 	var score_panel := _panel(root, 0.84, 0.025, 0.975, 0.115)
 	var score_box := VBoxContainer.new()
 	score_box.add_theme_constant_override("separation", 0)
@@ -91,7 +91,6 @@ func _build_hud() -> void:
 	score_box.add_child(score_text)
 	score_panel.add_child(score_box)
 
-	# Mira fina, com quatro segmentos e centro livre.
 	var crosshair := Control.new()
 	crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair.position = Vector2(-13, -13)
@@ -118,7 +117,6 @@ func _build_hud() -> void:
 	hit_marker_label.visible = false
 	root.add_child(hit_marker_label)
 
-	# Munição no rodapé direito.
 	var ammo_panel := _panel(root, 0.79, 0.895, 0.975, 0.975)
 	var ammo_box := HBoxContainer.new()
 	ammo_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -130,13 +128,12 @@ func _build_hud() -> void:
 	reserve_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ammo_box.add_child(reserve_text)
 
-	# Direcional com botões grandes para o polegar esquerdo.
+	# Direction pad is deliberately large for touch; camera drag stays on right.
 	_make_move_button(root, "▲", 0.105, 0.705, Vector2(54, 54), Vector2(0, -1))
 	_make_move_button(root, "◀", 0.035, 0.795, Vector2(54, 54), Vector2(-1, 0))
 	_make_move_button(root, "▼", 0.105, 0.885, Vector2(54, 54), Vector2(0, 1))
 	_make_move_button(root, "▶", 0.175, 0.795, Vector2(54, 54), Vector2(1, 0))
 
-	# Ação principal em destaque; recarga e salto ficam acima dela.
 	var fire := _make_action_button(root, "ATIRAR", 0.835, 0.70, 0.975, 0.835, true, 16)
 	fire.button_down.connect(_start_firing)
 	fire.button_up.connect(_stop_firing)
@@ -243,7 +240,7 @@ func _move_released(direction: Vector2) -> void:
 
 func _update_move() -> void:
 	if is_instance_valid(player):
-		player.touch_move = Vector2(move_x, move_y).limit_length(1.0)
+		player.set("touch_move", Vector2(move_x, move_y).limit_length(1.0))
 
 func _start_firing() -> void:
 	firing = true
@@ -263,7 +260,7 @@ func _reload() -> void:
 
 func _jump() -> void:
 	if is_instance_valid(player):
-		player.touch_jump_requested = true
+		player.set("touch_jump_requested", true)
 
 func set_score(value: int) -> void:
 	if is_instance_valid(score_text):
