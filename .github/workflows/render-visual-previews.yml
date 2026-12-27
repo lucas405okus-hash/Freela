@@ -10,6 +10,10 @@ on:
       - "scripts/lobby.gd"
       - "scripts/visual_capture.gd"
       - "scripts/arena_builder.gd"
+      - "scripts/preview_characters.gd"
+      - "scripts/preview_rifle.gd"
+      - "scenes/preview_characters.tscn"
+      - "scenes/preview_rifle.tscn"
       - "scenes/lobby.tscn"
       - "scenes/main.tscn"
       - "project.godot"
@@ -51,14 +55,22 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/main.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/fps-previews/gameplay.png 150
 
+      - name: Capture the four generated civilian characters
+        run: xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_characters.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/fps-previews/characters.png 120
+
+      - name: Capture the imported 3D rifle
+        run: xvfb-run -a -s "-screen 0 1600x900x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path . res://scenes/preview_rifle.tscn --rendering-method gl_compatibility --rendering-driver opengl3 -- --capture /tmp/fps-previews/rifle.png 120
+
       - name: Verify screenshots are real and non-empty
         run: |
-          file /tmp/fps-previews/lobby.png /tmp/fps-previews/gameplay.png
+          file /tmp/fps-previews/lobby.png /tmp/fps-previews/gameplay.png /tmp/fps-previews/characters.png /tmp/fps-previews/rifle.png
           test -s /tmp/fps-previews/lobby.png
           test -s /tmp/fps-previews/gameplay.png
+          test -s /tmp/fps-previews/characters.png
+          test -s /tmp/fps-previews/rifle.png
           python3 - <<'PY'
           from PIL import Image
-          for name in ("lobby", "gameplay"):
+          for name in ("lobby", "gameplay", "characters", "rifle"):
               path = f"/tmp/fps-previews/{name}.png"
               image = Image.open(path).convert("RGB")
               extrema = image.getextrema()
@@ -79,7 +91,9 @@ jobs:
             mkdir -p docs/previews
             cp /tmp/fps-previews/lobby.png docs/previews/lobby.png
             cp /tmp/fps-previews/gameplay.png docs/previews/gameplay.png
-            git add docs/previews/lobby.png docs/previews/gameplay.png
+            cp /tmp/fps-previews/characters.png docs/previews/characters.png
+            cp /tmp/fps-previews/rifle.png docs/previews/rifle.png
+            git add docs/previews/lobby.png docs/previews/gameplay.png docs/previews/characters.png docs/previews/rifle.png
             if git diff --cached --quiet; then
               echo "Preview images are already up to date."
               exit 0
