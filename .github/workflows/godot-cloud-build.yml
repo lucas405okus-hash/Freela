@@ -1,0 +1,107 @@
+name: Freela FPS - Godot cloud build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Escolha o que gerar"
+        required: true
+        type: choice
+        options:
+          - Web
+          - Android
+          - Both
+        default: Web
+  push:
+    branches:
+      - godot-cloud-build
+    paths:
+      - "**.gd"
+      - "**.tscn"
+      - "**.tres"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/godot-cloud-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot 4.8 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+
+      - name: Install Android build tools
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Java and Android SDK packages
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Prepare Android SDK and debug signing key
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Import project and validate scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+
+      - name: Export Web build
+        if: inputs.target == 'Web' || inputs.target == 'Both' || github.event_name == 'push'
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.html
+
+      - name: Export Android APK
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" build/android/FreelaFPS.apk
+          test -s build/android/FreelaFPS.apk
+
+      - name: Upload Web build
+        if: inputs.target == 'Web' || inputs.target == 'Both' || github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreelaFPS-Web
+          path: build/web
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android APK
+        if: inputs.target == 'Android' || inputs.target == 'Both' || github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreelaFPS-Android-APK
+          path: build/android/FreelaFPS.apk
+          if-no-files-found: error
+          retention-days: 14
