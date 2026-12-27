@@ -14,6 +14,8 @@ on:
       - "assets/**"
 permissions:
   contents: write
+  pages: write
+  id-token: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -67,6 +69,19 @@ jobs:
           name: freela-live-screenshots
           path: /tmp/freela-live/*.png
           retention-days: 7
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare dashboard site
+        run: |
+          mkdir -p site
+          cp docs/live/index.html site/index.html
+      - name: Upload dashboard site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy dashboard site
+        id: deployment
+        uses: actions/deploy-pages@v4
       - name: Publish latest capture set
         env:
           GH_TOKEN: ${{ github.token }}
